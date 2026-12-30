@@ -57,6 +57,16 @@ button.link{background:none;border:0;color:var(--soft);text-decoration:underline
 #acctBox{background:none;border:0;padding:0;gap:6px}#acctBox:empty{display:none}
 #rkBadge{position:absolute;top:10px;left:10px;z-index:3;background:#F2C230;color:#0B2545;font-weight:800;font-size:12px;letter-spacing:.5px;border-radius:999px;padding:5px 10px}
 .rkrow{display:flex;justify-content:space-between;background:#13304f;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}.rkrow span{color:var(--soft)}
+#h2hGo{background:#13304f;border:2px solid #F2C230;color:#fff;font-size:20px;min-height:50px;position:relative;box-shadow:none}
+#h2hN{position:absolute;top:-8px;right:-6px;background:var(--red);color:#fff;font-style:normal;font-family:Inter,sans-serif;font-size:13px;font-weight:800;min-width:24px;height:24px;line-height:24px;border-radius:12px;padding:0 6px}
+.hhl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hhl li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#13304f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.hhl li.hot{border-color:#F2C230;box-shadow:0 0 0 2px rgba(242,194,48,.35)}
+.hhl li>div{flex:1 1 150px;min-width:0}.hhl b{display:block;font-size:15px}.hhl small{display:block;color:var(--soft);font-size:12.5px;line-height:1.35;margin-top:2px}
+.hhl .hhb{display:flex;gap:6px;flex-wrap:wrap}.hhl .hhb button{min-height:36px;padding:6px 12px;font-size:13px}
+.hhl li.hhe{display:block;color:var(--soft);font-size:14px;background:none;border-style:dashed}
+#h2hov .card{max-width:480px;overflow-y:auto}
+#hhQ{margin:0}
 #rankGo{background:#F2C230;border-color:#F2C230;color:#0B2545;box-shadow:0 8px 22px rgba(242,194,48,.25)}
 #rkBets button{font-size:13px;padding:6px 4px}
 .perks{margin:0;padding-left:20px;color:#fff;display:flex;flex-direction:column;gap:4px}
@@ -144,6 +154,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="acctBox" class="acct"><div id="acctTxt" hidden></div></div>
 <button class="go big" id="rankGo" hidden>🏆 Ranked game · 1,000 tokens</button>
 <button class="go big" id="play">Play</button>
+<button class="go big" id="h2hGo" hidden>⚔️ Challenge someone<i id="h2hN" hidden></i></button>
 <div class="sum"><span id="stSum">4 ends · Club skip · You time the release</span><button id="stEdit" class="sm">Change</button></div>
 <div id="stOpts" hidden>
 <div><span class="lbl">Ends</span><div class="seg" id="optEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div></div>
@@ -221,6 +232,40 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <a class="go btn" id="payGo" href="#">Join Hammer</a>
 <p id="payNext" class="lbl"></p>
 <button id="payX">Not now</button>
+</div>
+</div>
+<div class="ov" id="h2hov" hidden>
+<div class="card">
+<h2>⚔️ Challenges</h2>
+<p class="lbl" style="margin:0">Play another curler live, stone by stone. 1,000 tokens each to play, plus a bet if you like: the winner takes it. For Hammer members.</p>
+<p id="hhMsg" class="lbl" style="margin:0"></p>
+<ul class="hhl" id="hhList"></ul>
+<span class="lbl">Challenge someone</span>
+<input id="hhQ" class="inp" type="search" placeholder="Search a Headpin or Hammer name" autocomplete="off">
+<ul class="hhl" id="hhFind"></ul>
+<button id="hhX">Close</button>
+</div>
+</div>
+<div class="ov" id="h2hSend" hidden>
+<div class="card">
+<h2 id="hsT">Challenge</h2>
+<div id="hsEndsRow"><span class="lbl">Length</span><div class="seg" id="hsEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div></div>
+<span class="lbl">Bet (the winner takes both)</span>
+<div class="seg" id="hsBets"><button data-b="0" class="on">No bet</button><button data-b="100">100</button><button data-b="500">500</button><button data-b="1000">1,000</button><button data-b="5000">5,000</button></div>
+<input id="hsCustom" class="inp" inputmode="numeric" placeholder="Or type a bet (25 or more)">
+<div class="rkrow"><span>You need</span><b id="hsNeed">1,000 tokens</b></div>
+<div class="rkrow"><span>Your tokens</span><b id="hsBal"></b></div>
+<p class="lbl" style="margin:0">The 1,000-token entry is paid when the game starts. A bet is held until the challenge is answered, and comes back if it isn't played.</p>
+<p id="hsMsg" class="lbl" style="color:#F2C230;margin:0"></p>
+<button class="go" id="hsGo">Send challenge</button>
+<button id="hsX">Cancel</button>
+</div>
+</div>
+<div class="ov" id="h2hWait" hidden>
+<div class="card">
+<h2 id="hwT">Waiting…</h2>
+<p id="hwP"></p>
+<div class="row"><button id="hwBack" style="flex:1">Back</button><button id="hwLeave" class="ghost" style="flex:1">Call it off</button></div>
 </div>
 </div>
 <div class="ov" id="endov" hidden>
@@ -428,7 +473,7 @@ function deliver(team,bx,v,spin,yRel,ang){
   curler={x:0,y:yRel,team,vy:2.0,hasStone:false,pose:'slide',back:0,slide:1};show3d=performance.now()+1400;
   if(phase!=='slide')cam.top=HACK-0.8+view.h/view.s+ (yRel-HACK)*0.5;
   phase='run';showUI();drawBoard();
-  if(team===RED)say(`${zone(v)} weight, ${spin>0?'in-turn':'out-turn'}. Sweep!`);else say(`Rivals throw ${zone(v).toLowerCase()} weight.`);
+  if(team===RED)say(`${zone(v)} weight, ${spin>0?'in-turn':'out-turn'}. Sweep!`);else say(`${NAME[YEL]} ${NAME[YEL]==='Rivals'?'throw':'throws'} ${zone(v).toLowerCase()} weight.`);
 }
 // the end of a practice end: how many of your stones finished in the house
 function practiceEnd(){
@@ -476,7 +521,7 @@ function endOfEnd(){
 }
 $('next').onclick=()=>{
   $('endov').hidden=true;
-  if(phase==='over'){$('start').hidden=false;phase='menu';G&&G.ranked&&(G.ranked=false);rkBadge();showUI();accLoad();rkState();return;}
+  if(phase==='over'){if(G&&G.h2h)hhQuit();$('start').hidden=false;phase='menu';G&&G.ranked&&(G.ranked=false);rkBadge();showUI();accLoad();rkState();hhLoad();return;}
   if(G&&G.ranked){rkAfterEnd();return;}
   G.end++;startEnd(false);
 };
@@ -760,13 +805,14 @@ function frame(t){
         const w=$('pword');w.textContent=p<PACE.ok0-0.12?'Steady...':p<PACE.ok0?'Almost...':p<=PACE.ok1?'NOW!':'Heavy!';w.style.color=p<PACE.ok0?'#B9CCE0':p<=PACE.ok1?'#3fbf6a':'#e8b33a';
         if(p>=0.98){const s0=auto.s;auto=null;$('pace').hidden=true;curler.hasStone=false;phase='wait';G.n++;say('Hog line violation: you held on too long. The stone is removed.');
           if(G.ranked){RK.last={bx:s0.bx,v:s0.v,spin:s0.spin,kind:s0.kind||'draw',p:0.99};RK.sweeps=[];setTimeout(()=>{curler=null;rkSend();},1200);}else setTimeout(()=>{curler=null;nextStone();},1800);}}
-      else{if(auto.relAt===undefined)auto.relAt=auto.team===RED?PACE.best+gauss()*0.03:0.8;
+      else{if(auto.relAt===undefined)auto.relAt=auto.team===RED?PACE.best+gauss()*0.03:(auto.s.relP!=null?auto.s.relP:0.8);
         if(paceOf(curler.y)>=auto.relAt){const s=auto.s,me=curler.team===RED,p=paceOf(curler.y);auto=null;
-          const r=me?relShot(s,p):null;deliver(curler.team,s.bx,me?r.v:s.v,s.spin,G.ranked&&!me?(HACK+0.3)*(1-0.8):curler.y,me?r.ang:s.ang);}}}
+          const r=me?relShot(s,p):null;deliver(curler.team,s.bx,me?r.v:s.v,s.spin,G.ranked&&!me?(s.yRel!=null?s.yRel:(HACK+0.3)*(1-0.8)):curler.y,me?r.ang:s.ang);}}}
   }
   if(phase==='run'&&G){
     let aiSw=false;
     if(live&&live.team===YEL&&G.plan&&live.mv&&live.y<TEEF){const sp=Math.hypot(live.vx,live.vy);aiSw=live.y+sp*sp/(2*A)<G.plan.stop-0.15;}
+    if(live&&live.team===YEL&&G.h2h&&HH.osw)aiSw=HH.osw.has(G.stepN||0)&&live.mv&&live.y<TEEF;
     sweepVis=(sweeping||aiSw)&&live&&live.mv&&live.y<TEEF;
     if(live&&live.team===RED&&live.mv&&g3){
       const sp=Math.hypot(live.vx,live.vy),pred=live.y+sp*sp/(2*ICE.A),tgt=plan&&plan.kind==='draw'?plan.ty:null;
@@ -775,6 +821,7 @@ function frame(t){
     G.acc=(G.acc||0)+dt*TS;let mv=true,k=0;
     while(G.acc>=0.01&&k<300){G.acc-=0.01;k++;let sw=null;
       if(live&&live.team===RED&&sweeping&&live.mv&&live.in&&live.y<TEEF&&G.stam>0){sw={s:live,f:(G.stam>15?1:0.5)*(1+(POW.sweep||0))};G.stam=Math.max(0,G.stam-0.03*(1-(POW.tire||0)));if(G.ranked)rkSweep(G.stepN);}
+      else if(live&&live.team===YEL&&G.h2h&&HH.osw&&HH.osw.has(G.stepN)&&live.mv&&live.in&&live.y<TEEF&&HH.ostam>0){sw={s:live,f:(HH.ostam>15?1:0.5)*(1+(HH.opow.sweep||0))};HH.ostam=Math.max(0,HH.ostam-0.03*(1-(HH.opow.tire||0)));}
       else if(live&&live.team===YEL&&G.plan&&live.mv&&live.in&&live.y<TEEF){const sp=Math.hypot(live.vx,live.vy);if(live.y+sp*sp/(2*A)<G.plan.stop-0.15)sw={s:live,f:1};}
       mv=step(G.stones,0.01,sw);G.stepN=(G.stepN||0)+1;if(!mv)break;}
     if(sweeping){$('stamI').style.width=G.stam+'%';if(!G.stam)sweepOn(false);}
@@ -902,7 +949,7 @@ function meName(){return ME&&ME.name?ME.name:USER&&USER.email?USER.email.split('
 function meShow(){
   const who=$('who');
   if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('play').textContent='Practice';$('acctTxt').hidden=false;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
-  $('acctOut').hidden=!USER;
+  $('acctOut').hidden=!USER;try{hhShowBtn();}catch(e){}
   if(!USER){who.textContent='Sign in';$('acctTxt').textContent='';$('acctGo').hidden=false;$('stHi').textContent='Welcome to Hammer';$('stSub').textContent='Your Headpin account works here. Sign in to save XP.';return;}
   const lv=ME?ME.level:1;who.textContent=`${meName()} · Lv ${lv}`;$('acctGo').hidden=true;
   $('stHi').textContent='Hi, '+meName();$('stSub').textContent=ME?`Level ${ME.level} · ${ME.xp.toLocaleString()} XP · ${ME.wins}–${ME.losses}${ME.rank?` · #${ME.rank}`:''}`:'Ready to curl?';
@@ -962,7 +1009,7 @@ async function saveGame(){
     await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
   catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
 }
-if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad().then(()=>{gearLook();if(USER&&storeAfterSignIn){storeAfterSignIn=false;openStore();}});setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member){if(G&&G.practice){say('You\'re a Hammer member. Tap Play a real game when you\'re ready.');}return;}showPay('join');}},0);});}
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad().then(()=>{gearLook();if(USER&&storeAfterSignIn){storeAfterSignIn=false;openStore();}});setTimeout(async()=>{await accLoad();hhLoad().then(()=>{if(USER&&!HH.deepDone){HH.deepDone=true;hhDeep();}});if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member){if(G&&G.practice){say('You\'re a Hammer member. Tap Play a real game when you\'re ready.');}return;}showPay('join');}},0);});}
 meShow();
 
 // ---------- membership: one free 4-end game a week, then Hammer membership ----------
@@ -1003,7 +1050,7 @@ function payLink(base){
   return base+'?'+q.toString();
 }
 function showPay(why){
-  $('payT').textContent=why==='after'?'Ready for a real game?':why==='eight'?'8-end games are for members':'Play real games';
+  $('payT').textContent=why==='after'?'Ready for a real game?':why==='eight'?'8-end games are for members':why==='h2h'?'Challenges are for members':'Play real games';
   const hp=ACC&&ACC.headpin_member,go=$('payGo');
   $('payov').querySelector('.perks').hidden=false;go.hidden=false;$('payX').textContent='Not now';
   if(!USER){
@@ -1214,6 +1261,7 @@ function rkDiff(list){try{let m=0;const loc=G.stones.filter(x=>x.in);if(loc.leng
 function rkSnap(list){rkDiff(list);G.stones=(list||[]).map(s=>({team:s.team,x:s.x,y:s.y,vx:0,vy:0,spin:s.spin||0,rot:s.rot||0,in:true,mv:false,hit:false,id:s.id}));}
 function rkSync(st){G.n=st.n;G.end=st.end;G.scores=st.scores.map(a=>a.slice());G.first=st.first;G.hammer=st.hammer;G.ice={...st.ice};ICE=G.ice;G.stam=st.stam;rkSnap(st.stones);RK.pend=st.pend;drawBoard();$('icel').textContent='Ice: '+G.ice.label;}
 async function rkSend(){
+  if(G&&G.h2h)return hhThrow();
   phase='wait';showUI();say('Checking your stone...');RK.retry=false;
   try{const t=RK.last||{bx:0,v:2,spin:1,kind:'draw',p:0.99};
     const d=await rkCall({action:'throw',id:RK.id,n:RK.final.n,end:RK.final.end,bx:t.bx,v:t.v,spin:t.spin,kind:t.kind,p:t.p,sweeps:RK.sweeps});
@@ -1221,6 +1269,7 @@ async function rkSend(){
   }catch(e){if(e.data&&e.data.state){RK.final=e.data.state;RK.queue=[];rkNext();return;}say((e.message||'Connection problem.')+' Tap the ice to try again.');RK.retry=true;}
 }
 function rkNext(){
+  if(G&&G.h2h)return hhNext();
   const ev=RK.queue.shift();
   if(!ev){if(RK.final)rkSync(RK.final);if(RK.result){rkResult(RK.result);return;}if(RK.final&&!RK.final.over){phase='wait';RK.pend=RK.final.pend;nextStone();}return;}
   if(ev.kind==='player'){rkSnap(ev.stones);if(ev.stam!=null)G.stam=ev.stam;if(ev.note==='hog')say('Hog line: the stone didn\'t clear the far hog line, so it\'s removed.');setTimeout(rkNext,300);return;}
@@ -1251,7 +1300,7 @@ function rkResult(r){
   if(r.won){sndPlay('crowd_roar',1);celebrate(POW.cel==='hcel_none'?'hcel_confetti':POW.cel);}
   meLoad();storeLoad();
 }
-function rkBadge(){const b=$('rkBadge');b.hidden=!(G&&G.ranked&&phase!=='menu');if(!b.hidden)b.textContent=`RANKED · target ${tgtTxt(RK.target)}${RK.stake?` · bet ${fmtT(RK.stake)}`:''}`;}
+function rkBadge(){const b=$('rkBadge');if(G&&G.h2h){b.hidden=phase==='menu'||phase==='over';if(b.hidden||Date.now()-HH.leaveArm<3000)return;const M=HH.match||{},c=hhClock();const watch=phase==='ai'||(auto&&auto.team===YEL)||(live&&live.team===YEL)||RK.queue.length>0||phase==='endcard';b.textContent=`VS ${NAME[YEL]} · `+(M.turn==='me'?(watch?`Your throw next · ${c}`:`YOUR THROW ${c}`):M.turn==='opp'?`${NAME[YEL]}'s throw ${c}`:'')+(M.stake?` · bet ${fmtT(M.stake)}`:'');b.style.cursor='pointer';return;}b.style.cursor='';b.hidden=!(G&&G.ranked&&phase!=='menu');if(!b.hidden)b.textContent=`RANKED · target ${tgtTxt(RK.target)}${RK.stake?` · bet ${fmtT(RK.stake)}`:''}`;}
 async function rkState(){
   const btn=$('rankGo');
   if(!SB||!USER||!(ACC&&ACC.member)){btn.hidden=true;return;}
@@ -1292,6 +1341,232 @@ async function rkResume(g){
 }
 stage.addEventListener('pointerdown',()=>{if(RK.retry&&G&&G.ranked){RK.retry=false;rkSend();}});
 
+// ---------- head-to-head: challenge another curler, then play them live, stone by stone (hammer-h2h checks every stone) ----------
+// Same money as Headpin's virtual matches: 1,000 tokens each to play, plus an optional bet the winner takes.
+// The game runs on the ranked machinery (G.ranked) with G.h2h set; the server's teams are turned so you're always red.
+const H2H_URL=SBCFG.url+'/functions/v1/hammer-h2h',H2H_BETS=[0,100,500,1000,5000];
+var HH={list:[],find:[],q:'',m:null,me:0,seq:0,final:null,match:null,poll:null,tick:null,waiting:false,osw:null,ostam:100,opow:{},leftAt:0,left:null,send:null,lobby:null,leaveArm:0,busy:false,focus:null};
+async function hhCall(body){
+  const {data}=await SB.auth.getSession();const ses=data&&data.session;if(!ses)throw new Error('Sign in to play.');
+  const r=await fetch(H2H_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ses.access_token,apikey:SBCFG.key},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Try again in a minute.'),{data:d});return d;
+}
+async function hhRpc(fn,args){const {data,error}=await SB.rpc(fn,args||{});if(error)throw Object.assign(new Error(error.message||'That didn\'t work. Try again.'),{hint:error.hint,code:error.code});return data;}
+const hhMsg=(t,bad)=>{const m=$('hhMsg');m.textContent=t||'';m.style.color=bad?'#F2C230':'#3fbf6a';};
+// the start-screen button, with a count of challenges waiting for you
+function hhShowBtn(){
+  const b=$('h2hGo');if(!b)return;b.hidden=!(SB&&USER);if(b.hidden)return;
+  const n=HH.list.filter(x=>(x.status==='pending'&&x.my_answer)||x.status==='open'||x.status==='live').length;
+  $('h2hN').textContent=n?String(n):'';$('h2hN').hidden=!n;
+}
+async function hhLoad(){if(!SB||!USER){HH.list=[];hhShowBtn();return;}try{HH.list=await hhRpc('hammer_h2h_list')||[];}catch(e){}hhShowBtn();}
+async function hhOpen(focus){
+  if(!SB)return;if(!USER){joinAfterSignIn=false;openSign();return;}
+  HH.focus=focus||null;$('h2hov').hidden=false;hhMsg('');$('hhQ').value=HH.q||'';
+  $('hhList').innerHTML='<li class="hhe">Loading your matches…</li>';
+  await hhLoad();hhRender();hhSearch(HH.q||'');
+}
+const hhWhen=t=>{try{const s=(Date.now()-Date.parse(t))/1000;return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago';}catch(e){return'';}};
+const hhBet=s=>s>0?fmtT(s)+'-token bet':'friendly, no bet';
+function hhRender(){
+  const ul=$('hhList');ul.innerHTML='';
+  if(!HH.list.length){ul.innerHTML='<li class="hhe">No curling matches yet. Pick someone below to challenge them.</li>';return;}
+  for(const x of HH.list){
+    const li=document.createElement('li');if(HH.focus===x.id)li.classList.add('hot');
+    const nm=esc(x.opp_name),btn=(t,f,cls)=>{const b=document.createElement('button');b.textContent=t;b.className=cls||'';b.onclick=f;return b;};
+    let head='',sub='',btns=[];
+    if(x.status==='pending'&&x.my_answer){head=x.offer_n?`${nm} made a new offer`:`${nm} challenged you`;sub=`${x.ends} ends · ${hhBet(x.stake)} · 1,000-token entry each`;
+      btns=[btn(x.stake?`Accept ${fmtT(x.stake)} bet`:'Accept',()=>hhRespond(x,true),'go'),btn('Different bet',()=>hhCompose({id:x.opp,name:x.opp_name},'counter',x)),btn('Decline',()=>hhRespond(x,false),'ghost')];}
+    else if(x.status==='pending'){head=`Waiting for ${nm}`;sub=`You challenged ${nm} ${hhWhen(x.created_at)} · ${x.ends} ends · ${hhBet(x.stake)}`;btns=[btn('Take it back',()=>hhLeave(x),'ghost')];}
+    else if(x.status==='open'){head=`Game on with ${nm}!`;sub=`${x.ends} ends · ${hhBet(x.stake)}. You both need to be on the ice to start.`;btns=[btn('Play now',()=>hhLobby(x),'go'),btn('Call it off',()=>hhLeave(x),'ghost')];}
+    else if(x.status==='live'){head=`Playing ${nm}`;sub=x.my_turn?'It\'s your throw!':`${nm}'s throw`;btns=[btn('Back to the game',()=>hhLobby(x),'go')];}
+    else{const w=x.won===true,l=x.won===false;head=w?`You beat ${nm}`:l?`${nm} beat you`:x.status==='done'?`Tied with ${nm}`:x.status==='declined'?`${nm} said no`:x.status==='cancelled'?'Challenge taken back':x.status==='expired'?'Challenge expired':'Match called off';
+      sub=x.status==='done'?`${x.my_score??0}–${x.opp_score??0}${x.forfeited?(w?` · ${nm} left the game`:' · you left the game'):''}${x.stake&&x.won!=null?(w?` · won ${fmtT(x.stake*2)} tokens`:` · lost your ${fmtT(x.stake)} bet`):''}`:hhWhen(x.finished_at||x.created_at);
+      btns=[btn('Rematch',()=>hhCompose({id:x.opp,name:x.opp_name},'send'))];}
+    li.innerHTML=`<div><b>${head}</b><small>${sub}</small></div>`;const r=document.createElement('span');r.className='hhb';btns.forEach(b=>r.appendChild(b));li.appendChild(r);ul.appendChild(li);
+  }
+}
+let hhFindT=null;
+function hhSearch(q){
+  HH.q=q;clearTimeout(hhFindT);
+  hhFindT=setTimeout(async()=>{let d=[];try{d=await hhRpc('hammer_h2h_find',{q:q.trim()})||[];}catch(e){}if(HH.q!==q)return;HH.find=d;
+    const ul=$('hhFind');ul.innerHTML='';
+    if(!d.length){ul.innerHTML=`<li class="hhe">${q.trim().length>=2?'Nobody has that name. Check the spelling: it\'s their Headpin leaderboard name.':'Type a name to find a Headpin or Hammer player.'}</li>`;return;}
+    for(const p of d){const li=document.createElement('li');const why=p.why==='rival'?'Played you':p.why==='friend'?'On your Headpin list':p.curls?`Hammer level ${p.level}`:'Plays Headpin';
+      li.innerHTML=`<div><b>${esc(p.name)}</b><small>${why}</small></div>`;const b=document.createElement('button');b.textContent='Challenge';b.className='go';b.onclick=()=>hhCompose(p,'send');
+      const r=document.createElement('span');r.className='hhb';r.appendChild(b);li.appendChild(r);ul.appendChild(li);}
+  },q?250:0);
+}
+// pick the length and the bet, then send (or, for a counter-offer, just the bet)
+function hhCompose(p,mode,x){
+  if(mode==='send'&&!(ACC&&ACC.member)){$('h2hov').hidden=true;showPay('h2h');return;}
+  HH.send={p,mode,x,ends:x?x.ends:4,bet:mode==='counter'?(x.stake?0:100):0};
+  $('hsT').textContent=mode==='counter'?`Offer ${p.name} a different bet`:`Challenge ${p.name}`;
+  $('hsEndsRow').hidden=mode==='counter';
+  document.querySelectorAll('#hsEnds button').forEach(b=>b.classList.toggle('on',+b.dataset.v===HH.send.ends));
+  hhBets();$('hsCustom').value='';$('hsMsg').textContent='';$('hsGo').disabled=false;
+  $('hsGo').textContent=mode==='counter'?'Send offer':'Send challenge';
+  $('hsBal').textContent=STORE?fmtT(STORE.balance)+' tokens':'—';
+  $('h2hSend').hidden=false;
+}
+function hhBets(){document.querySelectorAll('#hsBets button').forEach(b=>b.classList.toggle('on',+b.dataset.b===HH.send.bet));$('hsNeed').textContent=fmtT(1000+HH.send.bet)+' tokens';}
+async function hhSend(){
+  const s=HH.send;if(!s)return;const c=$('hsCustom').value.replace(/[^0-9]/g,'');if(c)s.bet=+c;
+  if(s.bet>0&&s.bet<25){$('hsMsg').textContent='A bet is 25 tokens or more, or no bet for a friendly match.';return;}
+  $('hsGo').disabled=true;$('hsMsg').textContent='Sending…';
+  try{
+    if(s.mode==='counter'){await hhRpc('hammer_h2h_counter',{m:s.x.id,amount:s.bet});$('h2hSend').hidden=true;hhMsg(`Offer sent to ${s.p.name}.`);}
+    else{await hhRpc('hammer_h2h_challenge',{opponent:s.p.id,ends:s.ends,stake:s.bet,src:'hammer'});$('h2hSend').hidden=true;hhMsg(`Challenge sent to ${s.p.name}. We'll tell them on their phone. You go straight to the ice when they accept.`);}
+    await hhLoad();hhRender();storeLoad();
+  }catch(e){$('hsGo').disabled=false;if(e.hint==='join'){$('h2hSend').hidden=true;$('h2hov').hidden=true;showPay('h2h');return;}$('hsMsg').textContent=e.message;}
+}
+async function hhRespond(x,yes){
+  hhMsg(yes?'Accepting…':'Declining…');
+  try{await hhRpc('hammer_h2h_respond',{m:x.id,accept:yes});
+    if(yes){await hhLoad();hhRender();storeLoad();hhLobby({...x,status:'open'});return;}
+    hhMsg('Challenge declined. Nothing was charged.');await hhLoad();hhRender();
+  }catch(e){if(e.hint==='join'){$('h2hov').hidden=true;showPay('h2h');return;}hhMsg(e.message,true);}
+}
+async function hhLeave(x){
+  const live=x.status==='live';
+  try{const r=await hhRpc('hammer_h2h_leave',{m:x.id});hhMsg(r==='forfeit'?'You left the game. It counts as a loss.':r==='calledoff'?'Match called off. Any bets came back to both of you.':'Done. Nothing was charged, and any bet held came back.');
+    await hhLoad();hhRender();storeLoad();return r;}catch(e){hhMsg(e.message,true);if(live)say(e.message);}
+}
+// ---------- the waiting room: the game starts when you're both here ----------
+function hhLobby(x){
+  $('h2hov').hidden=true;$('start').hidden=true;HH.lobby=x;HH.m=x.id;
+  $('hwT').textContent=x.status==='live'?`Back to your game with ${x.opp_name}`:`Waiting for ${x.opp_name}…`;
+  $('hwP').textContent=x.status==='live'?'Loading the ice…':`We've told ${x.opp_name} you're on the ice. The game starts as soon as you're both here. ${x.ends} ends · ${hhBet(x.stake)}. Each of you pays the 1,000-token entry when it starts.`;
+  $('h2hWait').hidden=false;try{sessionStorage.setItem('hammer-h2h',x.id);}catch(e){}
+  clearInterval(HH.poll);hhLobbyPoll();HH.poll=setInterval(hhLobbyPoll,2000);
+}
+async function hhLobbyPoll(){
+  if(!HH.lobby)return;
+  try{const d=await hhCall({action:'state',m:HH.lobby.id,seq:0,curler:char});
+    if(d.need==='join'){hhLobbyEnd();showPay('h2h');return;}
+    if(d.need==='closed'){$('hwP').textContent='Hammer is closed for a short break. Try again soon.';return;}
+    if(d.match.status==='live'){hhLobbyEnd(true);hhBegin(d);return;}
+    if(d.match.status!=='open'){hhLobbyEnd();$('start').hidden=false;say(d.note||'That match is over.');hhOpen();return;}
+    const opp=d.match.names[1-d.match.me];$('hwT').textContent=d.match.here[1-d.match.me]?`${opp} is here!`:`Waiting for ${opp}…`;
+  }catch(e){$('hwP').textContent=(e.message||'Connection problem.')+' Still trying…';}
+}
+function hhLobbyEnd(keep){clearInterval(HH.poll);HH.poll=null;$('h2hWait').hidden=true;HH.lobby=null;if(!keep){try{sessionStorage.removeItem('hammer-h2h');}catch(e){}}}
+// ---------- the live game ----------
+const hhT=t=>HH.me===0?t:1-t; // server team -> screen team (you are always red)
+function hhView(st){if(!st)return null;return{...st,hammer:hhT(st.hammer),first:hhT(st.first),scores:HH.me===0?st.scores:[st.scores[1],st.scores[0]],stam:st.stamT?st.stamT[HH.me]:100,
+  stones:(st.stones||[]).map(s=>({...s,team:hhT(s.team)})),pend:st.pend};}
+function hhEv(e){const o={...e};if(e.team!=null&&e.team>=0)o.team=hhT(e.team);if(e.stones)o.stones=e.stones.map(s=>({...s,team:hhT(s.team)}));if(e.tot)o.tot=HH.me===0?e.tot:[e.tot[1],e.tot[0]];return o;}
+function hhTake(d){ // new events and the latest state from the server
+  HH.match=d.match;HH.left=d.match.left;HH.leftAt=performance.now();
+  for(const e of d.events||[])if(e.seq>HH.seq){HH.seq=e.seq;RK.queue.push(hhEv(e));}
+  if(d.state)HH.final=hhView(d.state);RK.final=HH.final;
+  rkBadge();
+}
+async function hhBegin(d){
+  HH.me=d.match.me;HH.seq=d.match.seq;HH.match=d.match;RK.queue=[];RK.result=null;HH.waiting=false;HH.osw=null;
+  const st=hhView(d.state);HH.final=st;RK.final=st;
+  await loadCast();
+  NAME[YEL]=d.match.names[1-HH.me];
+  G={ends:d.match.ends,lvl:1,mode:'swing',ranked:true,h2h:true,practice:false,end:st.end,scores:st.scores.map(a=>a.slice()),hammer:st.hammer,first:st.first,stones:[],n:st.n,stam:st.stam,ice:{...st.ice}};ICE=G.ice;
+  phase='wait';gearLook();rkSync(st);rkBadge();
+  say(d.match.seq?`Welcome back. You're playing ${NAME[YEL]}.`:`Game on against ${NAME[YEL]}! ${G.hammer===RED?'You have the hammer.':NAME[YEL]+' has the hammer.'}`);
+  try{sessionStorage.setItem('hammer-h2h',d.match.id);}catch(e){}
+  clearInterval(HH.poll);HH.poll=setInterval(hhPoll,1500);clearInterval(HH.tick);HH.tick=setInterval(rkBadge,1000);
+  if(d.match.status==='done'){hhResult();return;}
+  setTimeout(rkNext,1000);
+}
+async function hhPoll(){
+  if(!G||!G.h2h||HH.busy)return;HH.busy=true;
+  try{const d=await hhCall({action:'state',m:HH.m,seq:HH.seq});hhTake(d);
+    // your clock ran out while you were lining up the shot: the server has moved on
+    const mine=RK.queue.find(e=>e.kind==='miss'&&e.team===RED);
+    if(mine&&(phase==='aim'||phase==='aislide')){auto=null;$('pace').hidden=true;curler=null;phase='wait';showUI();HH.waiting=true;}
+    if(HH.waiting&&(RK.queue.length||(HH.match&&HH.match.status!=='live'))){HH.waiting=false;rkNext();}
+  }catch(e){}
+  HH.busy=false;
+}
+function hhClock(){if(HH.left==null)return'';const s=Math.max(0,Math.round(HH.left-(performance.now()-HH.leftAt)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+async function hhThrow(){ // your stone, after it stops on your screen
+  phase='wait';showUI();say('Checking your stone…');RK.retry=false;
+  const t=RK.last||{bx:0,v:2,spin:1,kind:'draw',p:0.99},f=RK.final;
+  try{const d=await hhCall({action:'throw',m:HH.m,n:f.n,end:f.end,bx:t.bx,v:t.v,spin:t.spin,kind:t.kind,p:t.p,sweeps:RK.sweeps,seq:HH.seq});
+    if(d.error&&d.match){hhTake(d);say(d.error);}else hhTake(d);
+    rkNext();
+  }catch(e){say((e.message||'Connection problem.')+' Tap the ice to try again.');RK.retry=true;}
+}
+function hhNext(){
+  const ev=RK.queue.shift();
+  if(!ev){
+    if(HH.final)rkSync(HH.final);
+    const M=HH.match;if(M&&M.status!=='live'){hhResult();return;}
+    if(HH.final&&!HH.final.over){RK.pend=HH.final.pend;
+      if(thrower()===RED){HH.waiting=false;nextStone();}
+      else{HH.waiting=true;phase='wait';showUI();cam.goal=BACK+0.7;say(`${NAME[YEL]}'s throw. Watch the ice…`);drawBoard();}}
+    return;
+  }
+  if(ev.kind==='throw'&&ev.team===RED){rkSnap(ev.stones);if(ev.stamT)G.stam=ev.stamT[HH.me];if(ev.note==='hog')say('Hog line: the stone didn\'t clear the far hog line, so it\'s removed.');setTimeout(rkNext,300);return;}
+  if(ev.kind==='throw'){ // the other curler's stone: play it the way they threw it, sweeping and all
+    if(!ev.shot){rkSnap(ev.stones);G.n++;say(`${NAME[YEL]} held on past the hog line. That stone is removed.`);drawBoard();setTimeout(rkNext,1500);return;}
+    RK.cur=ev;phase='ai';showUI();cam.goal=BACK+0.7;say(`${NAME[YEL]} is in the hack…`);
+    HH.osw=new Set();for(const iv of ev.sweeps||[])for(let k=iv[0];k<iv[1];k++)HH.osw.add(k);HH.ostam=ev.stam0??100;HH.opow=ev.pow||{};
+    setTimeout(()=>{broom.ai=ev.shot.bx;startAuto(YEL,{bx:ev.shot.bx,v:ev.shot.v,spin:ev.shot.spin,ang:ev.shot.ang,yRel:ev.shot.yRel,relP:1-ev.shot.yRel/(HACK+0.3)});},500);return;}
+  if(ev.kind==='miss'){G.n++;drawBoard();say(ev.team===RED?'You ran out of time: that stone is lost.':`${NAME[YEL]} ran out of time: that stone is lost.`);setTimeout(rkNext,1400);return;}
+  if(ev.kind==='gone'){say(ev.team===RED?'You missed three throws in a row, so the game is over.':`${NAME[YEL]} missed three throws in a row.`);setTimeout(rkNext,800);return;}
+  if(ev.kind==='end'){RK.endEv=ev;rkSnap(ev.stones);
+    for(const t of[RED,YEL])G.scores[t].push(ev.team===t?ev.pts:0);
+    if(ev.team>=0)G.hammer=1-ev.team;
+    phase='endcard';drawBoard();
+    const txt=ev.team<0?'Blank end. The hammer stays.':(ev.team===RED?'You score ':NAME[YEL]+' scores ')+ev.pts+'.';
+    $('endT').textContent=`End ${ev.end}`;$('endP').textContent=txt+` Score: you ${ev.tot[0]}, ${NAME[YEL]} ${ev.tot[1]}.`+(ev.over?'':ev.end>=G.ends?' Tied: extra end.':'');
+    $('next').textContent=ev.over?'See the result':'Next end';$('hp').hidden=true;$('endov').hidden=false;showUI();
+    if(ev.team===RED){celebrate(POW.cel);sndPlay(ev.pts>=3?'crowd_roar':ev.pts===2?'crowd_cheer':'crowd_clap',0.8);}else if(ev.team===YEL)sndPlay('crowd_clap',0.35);
+  }
+}
+function hhResult(){
+  const M=HH.match||{};hhStop();phase='over';if(HH.final)rkSync(HH.final);drawBoard();
+  const opp=NAME[YEL],sc=M.scores?(HH.me===0?M.scores:[M.scores[1],M.scores[0]]):G.scores.map(a=>a.reduce((x,y)=>x+y,0));
+  const won=M.winner==='me',lost=M.winner==='opp';
+  $('endT').textContent=won?`You beat ${opp}!`:lost?`${opp} wins`:'A tie';
+  let t=`You ${sc[0]}, ${opp} ${sc[1]}.`;
+  if(M.forfeit==='opp')t+=` ${opp} left the game or missed three throws in a row, so it's your win.`;if(M.forfeit==='me')t+=' You left the game or missed three throws in a row, so it counts as a loss.';
+  if(M.stake){t+=won?` You win the bets: ${fmtT(M.stake*2)} tokens.`:lost?` Your ${fmtT(M.stake)}-token bet goes to ${opp}.`:' Both bets came back.';}
+  $('endP').textContent=t;$('next').textContent='Done';$('hp').hidden=true;$('endov').hidden=false;showUI();
+  if(won){sndPlay('crowd_roar',1);celebrate(POW.cel==='hcel_none'?'hcel_confetti':POW.cel);}
+  meLoad();storeLoad();hhLoad();
+}
+function hhStop(){clearInterval(HH.poll);HH.poll=null;clearInterval(HH.tick);HH.tick=null;HH.waiting=false;try{sessionStorage.removeItem('hammer-h2h');}catch(e){}}
+function hhQuit(){hhStop();NAME[YEL]='Rivals';if(G){G.h2h=false;G.ranked=false;}}
+// tap the badge twice to leave a live game
+$('rkBadge').addEventListener('click',async()=>{
+  if(!G||!G.h2h||phase==='over')return;
+  if(Date.now()-HH.leaveArm>3000){HH.leaveArm=Date.now();$('rkBadge').textContent='Tap again to leave (counts as a loss)';return;}
+  HH.leaveArm=0;const r=await hhLeave({id:HH.m,status:'live'});if(r){const d=await hhCall({action:'state',m:HH.m,seq:HH.seq}).catch(()=>null);if(d)hhTake(d);RK.queue=[];hhResult();}
+});
+// buttons and sheets
+$('h2hGo').onclick=()=>hhOpen();
+$('hhX').onclick=()=>{$('h2hov').hidden=true;};
+$('h2hov').addEventListener('click',e=>{if(e.target.id==='h2hov')$('h2hov').hidden=true;});
+$('hhQ').addEventListener('input',e=>hhSearch(e.target.value));
+$('hsEnds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!HH.send)return;HH.send.ends=+b.dataset.v;document.querySelectorAll('#hsEnds button').forEach(x=>x.classList.toggle('on',x===b));});
+$('hsBets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!HH.send)return;HH.send.bet=+b.dataset.b;$('hsCustom').value='';hhBets();});
+$('hsCustom').addEventListener('input',e=>{if(!HH.send)return;const v=+e.target.value.replace(/[^0-9]/g,'')||0;HH.send.bet=v;document.querySelectorAll('#hsBets button').forEach(x=>x.classList.toggle('on',+x.dataset.b===v));$('hsNeed').textContent=fmtT(1000+v)+' tokens';});
+$('hsGo').onclick=hhSend;
+$('hsX').onclick=()=>{$('h2hSend').hidden=true;};
+$('hwBack').onclick=()=>{hhLobbyEnd();$('start').hidden=false;hhOpen();};
+$('hwLeave').onclick=async()=>{const x=HH.lobby;hhLobbyEnd();$('start').hidden=false;await hhOpen();if(x)await hhLeave(x);};
+// a phone alert tapped while Hammer is the open window: Headpin's alert helper sends the link here
+try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(d&&d.hp==='open'&&typeof d.url==='string'){try{const u=new URL(d.url,location.origin);if(u.origin===location.origin)location.href=u.pathname+u.search+u.hash;}catch(x){}}});}catch(e){}
+// a challenge link (from a phone alert or Headpin) opens the match; a game you were in comes back after a reload
+async function hhDeep(){
+  if(!SB||!USER)return;
+  let id=null;try{id=new URLSearchParams(location.search).get('h2h');}catch(e){}
+  if(id){try{history.replaceState(null,'',location.pathname);}catch(e){}}
+  if(!id){try{id=sessionStorage.getItem('hammer-h2h');}catch(e){}}
+  if(!id||!/^[0-9a-f-]{36}$/.test(id))return;
+  await hhLoad();const x=HH.list.find(y=>y.id===id);
+  if(x&&(x.status==='open'||x.status==='live'))hhLobby(x);else hhOpen(id);
+}
+
 // ---------- leaving practice: join from the middle of it, or go straight to a real game once you're a member ----------
 function pjShow(){
   const b=$('pracJoin');if(!b)return;
@@ -1322,8 +1597,8 @@ async function updCheck(){
   try{const r=await fetch('/hammer/version',{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&typeof j.build==='string'&&j.build&&j.build!==BUILD_ID){UPD.want=true;updTry();}}catch(e){}
 }
 function updSafe(){ // never mid-throw, while the computer or the server is working, in a pop-up, or while typing
-  try{if(document.hidden&&!(G&&G.ranked&&!['endcard','over','menu'].includes(phase)))return true;
-    const ok=G&&G.ranked?['endcard','over','menu']:['menu','aim','endcard','over'];
+  try{if(document.hidden&&!(G&&G.ranked&&!['endcard','over','menu'].includes(phase)&&!(G.h2h&&HH.waiting)))return true;
+    const ok=G&&G.ranked?(G.h2h&&HH.waiting?['wait','endcard','over','menu']:['endcard','over','menu']):['menu','aim','endcard','over'];
     if(!ok.includes(phase))return false;
     if(G&&G.ranked&&(RK.queue&&RK.queue.length||RK.pend&&phase==='aim'))return false;
     for(const o of document.querySelectorAll('.ov'))if(!o.hidden&&o.id!=='start'&&o.id!=='endov')return false;
