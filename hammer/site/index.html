@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hammer curling</title>
+<meta name="claude:search" content="Hammer is a playable curling game prototype. You tap the ice where your stone should finish, set the weight with a labelled meter from guard to peel, pick the turn, and the skip's broom shows where to aim. Then your 3D Headpin curler slides out and you tap to let go while the pace bar is green, and an overhead camera follows the stone while you hold to sweep. Ice changes speed and curl every game; red and yellow stones in a navy housing against a computer skip.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0B2545;--panel:#12305A;--line:#2C4B74;--ink:#FFFFFF;--soft:#B9CCE0;--red:#C8102E;--yel:#F2C230;--ice:#F5FAFD}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--navy);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,.big{font-family:'Barlow Condensed',Inter,sans-serif;letter-spacing:.5px}
+header{display:flex;align-items:center;gap:12px;padding:8px max(12px,env(safe-area-inset-left,0px)) 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:28px;line-height:1}
+header a{color:var(--soft);font-size:13px;margin-left:auto}
+.chip{background:#1d3a5f;border:1px solid var(--line);color:#fff;border-radius:18px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct{background:#13304f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--soft)}
+.acct b{color:#fff}
+.inp{background:#0b2545;border:1px solid var(--line);border-radius:10px;color:#fff;padding:11px 12px;font-size:16px;width:100%;box-sizing:border-box}
+#xpbar{height:10px;border-radius:5px;background:#0b2545;overflow:hidden;border:1px solid var(--line)}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3fbf6a,#F2C230);width:0}
+#leadList{margin:0;padding-left:26px;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}#leadList li{color:var(--soft)}#leadList li b{color:#fff}#leadList li.me{color:#F2C230}
+.ib{background:none;border:1px solid var(--line);color:#fff;border-radius:10px;width:36px;height:36px;display:grid;place-items:center;padding:0;cursor:pointer}.ib .x{display:none}.ib.off{color:var(--soft)}.ib.off .x{display:inline}
+#board{border-collapse:collapse;font-size:13px}
+#board td{padding:2px 6px;text-align:center;border:1px solid var(--line);min-width:22px}
+#board td.t{text-align:left;font-weight:600;white-space:nowrap}
+#board tr.on td.t{color:var(--yel)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.rk{white-space:nowrap;font-size:10px;color:#B9CCE0}#board td.rk{padding:2px 4px}.rk i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 1px;background:var(--c);vertical-align:1px}.rk i.u{background:none;box-shadow:inset 0 0 0 1px var(--c);opacity:.45}.rk small{margin-left:3px;font-size:11px;font-weight:700;color:#fff}
+.hm{font-size:10px;background:var(--yel);color:var(--navy);border-radius:4px;padding:1px 4px;margin-left:4px;font-weight:700}
+#stage{position:relative;flex:1;min-height:200px}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#gl{position:absolute;inset:0}
+#sg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(11,37,69,.82);border-radius:12px;padding:10px 12px;font-weight:600;text-align:center;pointer-events:none}
+#pace{position:absolute;left:14px;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;text-align:center;font-weight:700;text-shadow:0 1px 2px #0B2545}
+#pbar{position:relative;height:26px;border-radius:9px;overflow:hidden;display:flex;box-shadow:0 0 0 2px #0B2545}#pbar i{display:block;height:100%}#pbar b{position:absolute;top:-3px;width:6px;height:32px;background:#fff;border-radius:2px;margin-left:-2px;box-shadow:0 0 0 1px #0B2545}
+#power{display:flex;flex-direction:column;gap:4px;flex:1}
+#wtRow{display:flex;gap:8px;align-items:center}#wtRow>button{width:44px;min-height:44px;font-size:24px;padding:0;flex:none}
+.pwh{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pwh b{font-weight:700;text-align:right}
+#pw{position:relative;height:22px;border-radius:11px;overflow:hidden;display:flex;box-shadow:0 0 0 2px #0B2545}#pw i{display:block;height:100%;opacity:.45}#pw.on i{opacity:1}
+#pw b{position:absolute;top:-2px;width:6px;height:26px;background:#fff;border-radius:3px;margin-left:-3px;box-shadow:0 0 0 2px #0B2545}
+#pwl{display:flex;font-size:12px;color:var(--soft)}#pwl span{text-align:center}
+#pword{font-family:'Barlow Condensed',Inter,sans-serif;font-size:34px;line-height:1}
+#plab{display:flex;font-size:12px;font-weight:600}#plab span{text-align:center;overflow:hidden;white-space:nowrap}
+#icel{position:absolute;left:8px;top:8px;font-size:12px;font-weight:600;background:rgba(11,37,69,.82);border-radius:8px;padding:4px 8px;pointer-events:none}#icel:empty{display:none}
+#zoom{position:absolute;right:8px;top:8px;min-height:36px;font-size:13px;background:rgba(11,37,69,.88)}
+#pwl{font-size:11px!important}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;background:rgba(11,37,69,.6)}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:10px 14px max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+#msg{font-weight:600;min-height:20px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,.btn{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+button.on{background:var(--ink);color:var(--navy);border-color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red)}
+button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.lbl{font-size:13px;color:var(--soft)}
+#meter{position:relative;height:16px;border-radius:8px;overflow:hidden;display:flex;background:#0d2647}
+#meter i{display:block;height:100%}
+#meter b{position:absolute;top:-2px;width:4px;height:20px;background:#fff;border-radius:2px;left:0;box-shadow:0 0 0 1px var(--navy)}
+#mlab{display:flex;font-size:12px;color:var(--soft)}
+#mlab span{overflow:hidden;white-space:nowrap}
+#sweep{width:100%;min-height:72px;font-size:22px;background:var(--red);border-color:var(--red)}
+#sweep.on{background:#ff3355}
+#stam{height:8px;border-radius:4px;background:#0d2647;overflow:hidden}
+#stam i{display:block;height:100%;background:#5DB2F0;width:100%}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,37,69,.72);padding:16px}
+.card{background:var(--navy);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:34px;line-height:1.05}
+.card p{margin:0;color:var(--soft)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>HAMMER</h1>
+<table id="board" aria-label="Scoreboard"></table>
+<a href="https://headpin.ca">Switch to Headpin</a>
+<button class="chip" id="who">Sign in</button>
+<button class="ib" id="mus" aria-pressed="true" aria-label="Music is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
+<button class="ib" id="snd" aria-pressed="true" aria-label="Sound is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
+</header>
+<div id="stage">
+<canvas id="cv" aria-label="Curling sheet, top-down view"></canvas>
+<canvas id="gl" hidden aria-label="Your curler in the hack, seen from behind"></canvas>
+<div id="sg" hidden></div>
+<span id="icel"></span>
+<button id="zoom" hidden>Show guards</button>
+<div id="pace" hidden><span id="pword">Wait...</span><div id="pbar"><i style="width:65%;background:#3a4f6b"></i><i style="width:20%;background:#3fbf6a"></i><i style="width:13%;background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b></div><div id="plab"><span style="width:65%">Too light</span><span style="width:20%">Perfect</span><span style="width:13%">Heavy</span><span style="width:2%"></span></div><span>Tap anywhere to let go in the green. Hit the white band for a perfect throw.</span></div>
+<div id="load" hidden>Loading the curlers...</div>
+<div class="ov" id="start">
+<div class="card">
+<div id="acctBox" class="acct"><div id="acctTxt">Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.</div><div class="row"><button id="acctGo">Sign in</button><button id="leadGo">Leaders</button></div></div>
+<h2>Quick game</h2>
+<p>You're red. Draw your shot, let go in the green, then sweep. Every game has different ice. The computer skip plays yellow.</p>
+<span class="lbl">Ends</span>
+<div class="row" id="optEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div>
+<span class="lbl">Computer skip</span>
+<div class="row" id="optLvl"><button data-v="0">Easy</button><button data-v="1" class="on">Club</button><button data-v="2">Expert</button></div>
+<span class="lbl">Your curler</span>
+<div class="row" id="optChar"><button data-v="canadian_bowler" class="on">Canadian bowler</button><button data-v="canadian_girl">Canadian girl</button><button data-v="grandma">Grandma</button><button data-v="burly">Burly</button></div>
+<span class="lbl">Controls</span>
+<div class="row" id="optMode"><button data-v="swing" class="on">You time the release</button><button data-v="simple">Auto release</button></div>
+<button class="go" id="play">Start the game</button>
+</div>
+</div>
+<div class="ov" id="signov" hidden>
+<div class="card">
+<h2>Sign in</h2>
+<p>One account for Hammer and Headpin. Use the email and password you use on headpin.ca.</p>
+<label class="lbl" for="em">Email</label><input id="em" type="email" autocomplete="email" class="inp">
+<label class="lbl" for="pwd">Password</label><input id="pwd" type="password" autocomplete="current-password" class="inp">
+<p id="signMsg" class="lbl" style="color:#F2C230" hidden></p>
+<button class="go" id="signIn">Sign in</button>
+<div class="row"><button id="signUp">Create a free account</button><a class="btn" href="https://headpin.ca" target="_blank" rel="noopener">Forgot password?</a></div>
+<button id="signX">Not now</button>
+</div>
+</div>
+<div class="ov" id="meov" hidden>
+<div class="card">
+<h2 id="meName">You</h2>
+<p id="meStats"></p>
+<div id="xpbar"><i id="xpfill"></i></div>
+<p id="meXp" class="lbl"></p>
+<div class="row"><button id="meLead">Leaders</button><button id="signOut">Sign out</button></div>
+<button class="go" id="meX">Close</button>
+</div>
+</div>
+<div class="ov" id="leadov" hidden>
+<div class="card">
+<h2>Hammer leaders</h2>
+<p class="lbl">Ranked by XP. You earn XP for every game, more for wins and for harder skips.</p>
+<ol id="leadList"></ol>
+<button class="go" id="leadX">Close</button>
+</div>
+</div>
+<div class="ov" id="endov" hidden>
+<div class="card">
+<h2 id="endT">End 1</h2>
+<p id="endP"></p>
+<button class="go" id="next">Next end</button>
+<a class="btn" id="hp" href="https://headpin.ca" hidden>Play Headpin</a>
+</div>
+</div>
+</div>
+<div id="panel">
+<div id="msg">Set up a game to start.</div>
+<p id="note3d" class="lbl" style="margin:0" hidden></p>
+<div id="aim" hidden>
+<div id="wtRow"><button id="wminus" aria-label="Less weight">−</button>
+<div id="power">
+<div class="pwh"><span>Weight</span><b id="pwt">Tap a target</b></div>
+<div id="pw"><i style="width:25%;background:#5DB2F0"></i><i style="width:35%;background:#3fbf6a"></i><i style="width:25%;background:#e8933a"></i><i style="width:15%;background:#C8102E"></i><b id="pwk" hidden></b></div>
+<div id="pwl"><span style="width:25%">Guard</span><span style="width:35%">Draw</span><span style="width:25%">Hit</span><span style="width:15%">Peel</span></div>
+</div>
+<button id="wplus" aria-label="More weight">+</button></div>
+<div class="row" id="shots" style="margin-top:6px;flex-wrap:nowrap"><button data-t="1" class="on" id="tin" aria-label="In-turn, curls right" style="flex:1">↻ In</button><button data-t="-1" id="tout" aria-label="Out-turn, curls left" style="flex:1">↺ Out</button><button class="go" id="throwIt" hidden style="flex:2;font-size:17px">Throw it</button></div>
+</div>
+<div id="swingBox" hidden>
+<div id="meter"><i style="width:18%;background:#3a4f6b"></i><i style="width:16%;background:#4f8fc4"></i><i style="width:18%;background:#9FD0F5"></i><i style="width:34%;background:#e88a9a"></i><i style="width:14%;background:#C8102E"></i><b id="mk"></b></div>
+<div id="mlab"><span style="width:18%">Short</span><span style="width:16%">Guard</span><span style="width:18%">Draw</span><span style="width:34%">Takeout</span><span style="width:14%">Peel</span></div>
+<div class="row" id="swingRow" style="justify-content:space-between"><span class="lbl" id="swTxt">Press anywhere on the ice. Pull down to swing back, push up to slide, let go to throw.</span><button id="backAim">Back to aiming</button></div>
+</div>
+<div id="simpleBox" hidden>
+<label class="lbl" for="wt">Weight: <span id="wtl">Draw</span></label>
+<input id="wt" type="range" min="0" max="1000" value="420" style="width:100%;height:32px">
+<button class="go" id="throw">Throw</button>
+</div>
+<div id="sweepBox" hidden>
+<button id="sweep">Hold to sweep</button>
+<div class="row lbl" style="justify-content:space-between"><span>Sweepers' energy</span><span>Space bar works too</span></div>
+<div id="stam"><i id="stamI"></i></div>
+</div>
+</div>
+<script>window.HASSET=/(^|\.)headpin\.ca$/.test(location.hostname)?'https://cdn.jsdelivr.net/gh/bbeehler/headpin-assets@4c4d99de2b719cb641c4cb810c59537519b741a8/hammer/':'';</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="h3d.js"></script>
+<script>
+{
+// ---------- sheet geometry (metres). y=0 is the near hog line; y grows toward the far house ----------
+const HOGF=21.95,TEEF=28.35,BACK=30.18,HALF=2.375,R=0.145,HOUSE=1.83,HACK=-8.23,TEEN=-6.4;
+const A=0.08,K=0.005,C=0.3,E=0.9,TS=window.__fast||3;
+const RED=0,YEL=1,COL=['#C8102E','#F2C230'],NAME=['Your club','Rivals'];
+const VMIN=1.75,VMAX=3.9;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+
+// ---------- state ----------
+let G=null;            // game: {ends,lvl,mode,end,scores:[[],[]],hammer,stones,n,stam}
+let phase='menu';      // menu|aim|swing|slide|run|ai|endcard|over
+let broom={x:-0.5};
+let shot='draw',turn=1;
+let ghost=[];
+let cam={top:BACK+0.7};
+let curler=null;       // {x,y,team,vy,hasStone,pose,back,slide}
+let show3d=0,auto=null,g3=false,char='canadian_bowler',lastCurler=null,lastLive=null,sweepVis=false;
+const stage=$('stage'),gl=$('gl');
+let live=null;         // index of the thrown stone while it runs
+let sweeping=false;
+let snap=null,shooterTeam=0,pending=null,wide=false;
+let pebble=[];
+
+const BP=[[0,VMIN],[.18,1.885],[.34,2.06],[.52,2.197],[.86,3.4],[1,VMAX]];
+const lerpBP=(x,a,b)=>{x=Math.max(BP[0][a],Math.min(BP[5][a],x));for(let i=1;i<6;i++)if(x<=BP[i][a]){const p=BP[i-1],q=BP[i];return p[b]+(q[b]-p[b])*(x-p[a])/((q[a]-p[a])||1);}return BP[5][b];};
+const fOf=v=>lerpBP(v,1,0),vOf=f=>lerpBP(f,0,1);
+const nominal={guard:Math.sqrt(2*A*(TEEF-3.8)),draw:Math.sqrt(2*A*TEEF),takeout:3.0,peel:3.7};
+const zone=v=>v<1.885?'Short':v<2.06?'Guard':v<2.197?'Draw':v<3.4?'Takeout':'Peel';
+
+// ---------- physics ----------
+let ICE={A,K};const NOM={A,K};
+function step(st,dt,sw,ice=ICE){
+  let moving=false;
+  for(const s of st){
+    if(!s.in||!s.mv)continue;
+    const sp=Math.hypot(s.vx,s.vy);
+    const w=sw&&s===sw.s?sw.f:0;
+    const ns=sp-ice.A*(1-0.18*w)*dt;
+    if(ns<=0.003){s.vx=s.vy=0;s.mv=false;continue;}
+    const ux=s.vx/sp,uy=s.vy/sp,lat=s.spin*ice.K/(sp+C)*(1-0.45*w)*dt;
+    let vx=ux*ns+uy*lat,vy=uy*ns-ux*lat;const m=Math.hypot(vx,vy);
+    s.vx=vx/m*ns;s.vy=vy/m*ns;s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.spin*dt*2;moving=true;
+  }
+  for(let i=0;i<st.length;i++){const a=st[i];if(!a.in)continue;
+    for(let j=i+1;j<st.length;j++){const b=st[j];if(!b.in||!(a.mv||b.mv))continue;
+      const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>=4*R*R)continue;
+      const d=Math.sqrt(d2)||1e-6,nx=dx/d,ny=dy/d,rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+      if(rel>0){const k=(1+E)/2*rel;a.vx-=k*nx;a.vy-=k*ny;b.vx+=k*nx;b.vy+=k*ny;a.mv=b.mv=true;a.hit=b.hit=true;
+        const sa=a.spin,sb=b.spin;a.spin=sa*.5;b.spin=sb*.2;if(G&&!G.sim)G.clack=Math.max(G.clack||0,rel);}
+      const o=(2*R-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;moving=true;}}
+  for(const s of st){if(s.in&&(Math.abs(s.x)+R>HALF||s.y-R>BACK)){s.in=false;s.mv=false;}}
+  return moving;
+}
+const inHouse=s=>s.in&&Math.hypot(s.x,s.y-TEEF)<=HOUSE+R;
+const inFGZ=s=>s.in&&s.y>HOGF&&s.y<TEEF&&!inHouse(s);
+function makeStone(team,x,y,vx,vy,spin){return{team,x,y,vx,vy,spin,rot:0,in:true,mv:true,hit:false,id:Math.random()};}
+function launch(team,bx,v,spin,yRel,angErr){
+  const vr=Math.sqrt(v*v+2*ICE.A*(-yRel));
+  const th=Math.atan2(bx,TEEF-yRel)+angErr;
+  return makeStone(team,0,yRel,vr*Math.sin(th),vr*Math.cos(th),spin);
+}
+// after everything stops: hog rule and free guard zone
+function settle(st,thrown,before,n){
+  let note='';
+  if(thrown.in&&!thrown.hit&&thrown.y-R<HOGF){thrown.in=false;note='Hog line: the stone didn\'t clear the far hog line, so it\'s removed.';}
+  if(n<5&&before){
+    const opp=1-thrown.team;
+    const bad=before.some(b=>b.team===opp&&inFGZ(b)&&!st.find(s=>s.id===b.id).in);
+    if(bad){
+      st.length=0;before.forEach(b=>st.push({...b}));
+      note='Free guard zone: you can\'t remove a guard before the sixth stone. Stones put back, and the thrown stone is removed.';
+      return{note,reset:true};
+    }
+  }
+  return{note,reset:false};
+}
+function score(st){
+  const h=st.filter(inHouse).map(s=>({t:s.team,d:Math.hypot(s.x,s.y-TEEF)})).sort((a,b)=>a.d-b.d);
+  if(!h.length)return{team:-1,pts:0};
+  const t=h[0].t;let n=0;for(const s of h){if(s.t!==t)break;n++;}
+  return{team:t,pts:n};
+}
+function simulate(st,thrown,n,ice){
+  const s2=st.map(s=>({...s,mv:false,hit:false}));const before=st.map(s=>({...s}));
+  const t={...thrown};s2.push(t);
+  let k=0;while(step(s2,0.025,null,ice||ICE)&&k<2400)k++;
+  settle(s2,t,before,n);
+  return s2;
+}
+
+// ---------- computer skip ----------
+function evalPos(st,team,left){
+  const r=score(st);let v=0;
+  const sign=r.team===team?1:r.team<0?0:-1;
+  if(left===0)return sign*r.pts*10;
+  v+=sign*r.pts*8;
+  const own=st.filter(s=>inHouse(s)&&s.team===team).length,opp=st.filter(s=>inHouse(s)&&s.team!==team).length;
+  v+=1.5*(own-opp);
+  if(left>3){const g=st.filter(s=>inFGZ(s)&&Math.abs(s.x)<1.1);v+=0.8*(g.filter(s=>s.team===team).length-g.filter(s=>s.team!==team).length);}
+  return v;
+}
+function aiShot(){
+  const team=YEL,n=G.n,left=15-n;
+  const f=Math.min(1,G.n/6+(G.end-1)*0.5),est={A:NOM.A+(ICE.A-NOM.A)*f,K:NOM.K+(ICE.K-NOM.K)*f};
+  let best=null;
+  const tryShot=(bx,v,spin)=>{
+    const res=simulate(G.stones,launch(team,bx,v,spin,-1.5,0),n,est);
+    const val=evalPos(res,team,left);
+    if(!best||val>best.val)best={bx,v,spin,val};
+  };
+  const draws=[TEEF-3.8,TEEF-1.1,TEEF,TEEF+0.9].map(y=>Math.sqrt(2*est.A*(y+1.5)));
+  for(let bx=-1.6;bx<=1.61;bx+=0.2)for(const spin of[1,-1])for(const v of draws)tryShot(bx,v,spin);
+  if(G.stones.some(s=>s.in))for(let bx=-1.8;bx<=1.81;bx+=0.1)for(const spin of[1,-1])for(const v of[2.9,3.6])tryShot(bx,v,spin);
+  const err=[[0.09,0.012],[0.05,0.007],[0.025,0.0035]][G.lvl];
+  return{bx:best.bx,v:best.v+gauss()*err[0],spin:best.spin,ang:gauss()*err[1],nom:best.v};
+}
+function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*Math.PI*Math.random());}
+
+// ---------- game flow ----------
+const thrower=()=>(G.first+G.n)%2;
+function newGame(ends,lvl,mode){
+  G={ends,lvl,mode,end:1,scores:[[],[]],hammer:Math.random()<.5?RED:YEL,stones:[],n:0,stam:100};
+  const sp=[['keen',0.93],['normal',1],['heavy',1.07]][Math.floor(Math.random()*3)],sw=[['straight',0.85],['normal',1],['swingy',1.2]][Math.floor(Math.random()*3)];
+  G.ice={A:A*sp[1],K:K*sw[1],label:sp[0]+' speed, '+sw[0]+' curl'};
+  G.first=1-G.hammer;
+  startEnd(true);
+}
+function startEnd(firstEnd){
+  G.stones=[];G.n=0;G.first=1-G.hammer;G.stam=100;
+  if(G.end>1)G.ice.K*=1.03;ICE=G.ice;$('icel').textContent='Ice: '+G.ice.label+(G.end>1?', pebble wearing':'');
+  say((firstEnd?(G.hammer===RED?'You win the coin toss and take the hammer. ':'The Rivals win the coin toss and take the hammer. '):'')+`End ${G.end}.`);
+  nextStone();
+}
+function nextStone(){
+  save();drawBoard();
+  if(G.n>=16){endOfEnd();return;}
+  live=null;sweeping=false;lastLive=null;lastCurler=null;
+  if(thrower()===RED){phase='aim';cam.goal=BACK+0.7;shotLine=null;plan=null;showUI();tgt=null;plan=null;showPower();
+    say(`Stone ${Math.floor(G.n/2)+1} of 8${G.n===15?' (last one)':''}. Tap where it should stop, or tap a stone to hit it.${G.n<5?' Free guard zone is on.':''}`);}
+  else{phase='ai';showUI();cam.goal=BACK+0.7;say('The Rivals\' skip is reading the house...');
+    setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),600);},400);}
+}
+function startAuto(team,s){
+  auto={t:0,team,s,manual:!!s.manual};phase='aislide';if(auto.manual){setupPace();$('pace').hidden=false;$('pmk').style.left='0%';const w=$('pword');w.textContent='Get set...';w.style.color='#B9CCE0';}showUI();H3D3reset();
+  if(team===YEL)G.plan=s.nom<2.6?{stop:s.nom*s.nom/(2*A)-1.5}:null;
+  curler={x:0,y:HACK+0.3,team,vy:0,hasStone:true,pose:'set',back:0,slide:0};
+}
+function H3D3reset(){try{window.H3D&&window.H3D.reset();}catch(e){}}
+function deliver(team,bx,v,spin,yRel,ang){
+  snap=G.stones.map(s=>({...s}));shooterTeam=team;
+  G.stones.forEach(s=>{s.mv=false;s.hit=false;});
+  const st=launch(team,bx,v,spin,yRel,ang);G.stones.push(st);live=st;
+  curler={x:0,y:yRel,team,vy:2.0,hasStone:false,pose:'slide',back:0,slide:1};show3d=performance.now()+1400;
+  if(phase!=='slide')cam.top=HACK-0.8+view.h/view.s+ (yRel-HACK)*0.5;
+  phase='run';showUI();drawBoard();
+  if(team===RED)say(`${zone(v)} weight, ${spin>0?'in-turn':'out-turn'}. Sweep!`);else say(`Rivals throw ${zone(v).toLowerCase()} weight.`);
+}
+function finishThrow(){
+  phase='wait';
+  const r=settle(G.stones,live,snap,G.n);
+  try{if(G.n<15&&live&&live.team===RED){const gone=G.stones.filter(x=>x.team===YEL&&!x.in&&snap.some(o=>o.id===x.id&&o.in)).length;if(gone)sndPlay(gone>1?'crowd_cheer':'crowd_clap',gone>1?0.8:0.55);}}catch(e){}
+  G.stones=G.stones.filter(s=>s.in);
+  G.n++;lastLive=live;live=null;sweeping=false;$('sweep').classList.remove('on');
+  if(r.note)say(r.note);
+  setTimeout(nextStone,r.note?1800:900);
+}
+function endOfEnd(){
+  const r=score(G.stones);
+  for(const t of[RED,YEL])G.scores[t].push(r.team===t?r.pts:0);
+  let txt;
+  if(r.team<0){txt='Blank end. The hammer stays with '+(G.hammer===RED?'you.':'the Rivals.');}
+  else{txt=(r.team===RED?'You score ':'The Rivals score ')+r.pts+'.';G.hammer=1-r.team;txt+=' The hammer goes to '+(G.hammer===RED?'you.':'the Rivals.');}
+  const tot=G.scores.map(a=>a.reduce((x,y)=>x+y,0));
+  const over=G.end>=G.ends&&tot[0]!==tot[1];
+  phase=over?'over':'endcard';drawBoard();save();
+  $('endT').textContent=over?(tot[0]>tot[1]?'You win!':'The Rivals win'):(G.end>=G.ends?'Tied: extra end':`End ${G.end}`);
+  $('endP').textContent=txt+` Score: you ${tot[0]}, Rivals ${tot[1]}.`;
+  $('next').textContent=over?'Play again':'Next end';
+  $('hp').hidden=!over;$('endov').hidden=false;showUI();
+  if(over){const base=$('endP').textContent;$('endP').textContent=base+' Saving...';saveGame().then(t=>{$('endP').textContent=base+' '+t;});}
+  if(over&&tot[0]>tot[1])sndPlay('crowd_roar',1);
+  else if(r.team===RED)sndPlay(r.pts>=3?'crowd_roar':r.pts===2?'crowd_cheer':'crowd_clap',r.pts>=3?0.9:0.8);
+  else if(r.team===YEL||over)sndPlay('crowd_clap',0.35);
+}
+$('next').onclick=()=>{
+  $('endov').hidden=true;
+  if(phase==='over'){$('start').hidden=false;phase='menu';showUI();return;}
+  G.end++;startEnd(false);
+};
+
+// ---------- player throw: draw the shot like Headpin, then let go on the pace bar ----------
+let shotLine=null,plan=null;
+function toWorld(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view.ox)/view.s,cam.top-(e.clientY-r.top)/view.s];}
+const origin=()=>[0,cam.top-view.h/view.s+0.2];
+// ---------- aiming: tap where it should finish, set the weight, pick the turn ----------
+let tgt=null;
+const KCOL={guard:'#5DB2F0',draw:'#3fbf6a',hit:'#e8933a',peel:'#C8102E'};
+const HITS=[{name:'Tap-back: nudges it',f:0.66,extra:1.2},{name:'Takeout: knocks it out',f:0.77,v:2.85},{name:'Peel: clears it all',f:0.93,v:3.6}];
+function drawName(y){const d=y-TEEF;
+  return d<-HOUSE?'Guard: in front of the house':d<-1.22?'Draw: top of the 12-foot':d<-0.61?'Draw: top of the 8-foot':d<-0.15?'Draw: top of the 4-foot':d<=0.15?'Draw: the button':d<=0.61?'Draw: back 4-foot':d<=1.22?'Draw: back 8-foot':'Draw: back 12-foot';}
+function tgtInfo(){
+  if(tgt.kind==='hit'){const h=HITS[tgt.level];return{f:h.f,name:h.name,col:tgt.level===2?KCOL.peel:KCOL.hit};}
+  const y=tgt.y,f=y<TEEF-HOUSE?0.25*(y-HOGF)/(TEEF-HOUSE-HOGF):0.25+0.35*(y-(TEEF-HOUSE))/(BACK-(TEEF-HOUSE));
+  return{f:Math.max(0.02,Math.min(0.6,f)),name:drawName(y),col:y<TEEF-HOUSE?KCOL.guard:KCOL.draw};
+}
+function setTarget(x,y){
+  const hit=G.stones.find(st=>st.in&&Math.hypot(st.x-x,st.y-y)<0.3);
+  if(hit)tgt={kind:'hit',x:hit.x,y:hit.y,level:tgt&&tgt.kind==='hit'?tgt.level:1};
+  else tgt={kind:'draw',x:Math.max(-1.9,Math.min(1.9,x)),y:Math.max(HOGF+0.6,Math.min(BACK-0.05,y))};
+  replan();
+}
+function replan(){
+  if(!tgt){plan=null;showPower();return;}
+  if(tgt.kind==='draw'){plan=solve(tgt.x,tgt.y,turn,'draw');plan.kind='draw';plan.ty=tgt.y;}
+  else{const h=HITS[tgt.level],v=h.v||Math.sqrt(2*ICE.A*(tgt.y+h.extra));plan=solve(tgt.x,tgt.y,turn,'hit',v);plan.kind='hit';plan.ty=tgt.y;}
+  plan.wobble=0;broom.x=Math.tan(plan.th)*TEEF;showPower();
+}
+function showPower(){
+  $('pw').classList.toggle('on',!!tgt);$('pwk').hidden=!tgt;$('throwIt').hidden=!tgt;
+  if(!tgt){$('pwt').textContent='Tap a target';$('pwt').style.color='';return;}
+  const i=tgtInfo();$('pwk').style.left=(i.f*100)+'%';$('pwt').textContent=i.name;$('pwt').style.color=i.col;
+  say('Aim at the skip\'s broom. Use − and + to change the weight.');
+}
+cv.addEventListener('pointerdown',e=>{if(phase!=='aim')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}tgt0=true;const p=toWorld(e);setTarget(p[0],p[1]);});
+let tgt0=false;
+cv.addEventListener('pointermove',e=>{if(phase!=='aim'||!tgt0)return;const p=toWorld(e);setTarget(p[0],p[1]);});
+cv.addEventListener('pointerup',()=>{tgt0=false;});
+$('zoom').onclick=()=>{wide=!wide;$('zoom').textContent=wide?'Zoom to house':'Show guards';};
+$('wplus').onclick=()=>{if(!tgt)return;if(tgt.kind==='draw')tgt.y=Math.min(BACK-0.05,tgt.y+0.4);else tgt.level=Math.min(2,tgt.level+1);replan();};
+$('wminus').onclick=()=>{if(!tgt)return;if(tgt.kind==='draw')tgt.y=Math.max(HOGF+0.6,tgt.y-0.4);else if(tgt.level>0)tgt.level--;else tgt={kind:'draw',x:tgt.x,y:tgt.y-0.35};replan();};
+$('throwIt').onclick=()=>{
+  if(phase!=='aim'||!plan)return;
+  $('throwIt').hidden=true;say(G.mode==='simple'?'Here it goes...':'Let go in the green!');
+  startAuto(RED,{bx:broom.x,v:plan.v,spin:turn,ang:0,kind:plan.kind,manual:G.mode!=='simple'});
+};
+// works out the throw your skip calls: speed at the hog line and the broom, read off today's ice.
+// a perfect release delivers exactly this; your timing decides how far off you are.
+function solve(tx,ty,spin,kind,vHit){
+  const yR=0,ice=ICE;
+  const run=(v,th,stopAt)=>{const s=makeStone(RED,0,yR,v*Math.sin(th),v*Math.cos(th),spin),st=[s];let k=0;
+    while(step(st,0.01,null,ice)&&k<12000){k++;if(stopAt&&s.y>=stopAt)break;}return s;};
+  if(kind==='draw'){
+    let v=Math.sqrt(2*ice.A*(ty-yR)),th=Math.atan2(tx,ty-yR);
+    for(let i=0;i<6;i++){const s=run(v,th);th-=(s.x-tx)/(ty-yR);v*=Math.sqrt(Math.max(0.5,(ty-yR)/Math.max(1,s.y-yR)));}
+    return{v,th};
+  }
+  const v=vHit||(kind==='peel'?3.6:2.85);let th=Math.atan2(tx,ty-yR);
+  for(let i=0;i<4;i++){const s=run(v,th,ty);th-=(s.x-tx)/(ty-yR);}
+  return{v,th};
+}
+// the pace bar: perfect at 75% of the slide, green from 65% to 85%, hog line at 100%
+// the green window is narrow, moves every throw, and has a thin perfect band in the middle
+const PACE={ok0:0.70,ok1:0.80,best:0.75,p0:0.735,p1:0.765,k:0.18};
+function setupPace(){
+  // window sizes by level, as half-widths of the green and the white band (in share of the slide)
+  const L=[{g:0.08,w:0.03},{g:0.035,w:0.011},{g:0.025,w:0.008}][G&&G.lvl!=null?G.lvl:1];
+  const b=0.62+Math.random()*0.2;Object.assign(PACE,{best:b,ok0:b-L.g,ok1:b+L.g,p0:b-L.w,p1:b+L.w});
+  const w=x=>(x*100).toFixed(2)+'%';
+  $('pbar').innerHTML=`<i style="width:${w(PACE.ok0)};background:#3a4f6b"></i><i style="width:${w(PACE.p0-PACE.ok0)};background:#3fbf6a"></i><i style="width:${w(PACE.p1-PACE.p0)};background:#ffffff"></i><i style="width:${w(PACE.ok1-PACE.p1)};background:#3fbf6a"></i><i style="width:${w(0.98-PACE.ok1)};background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b>`;
+  $('plab').innerHTML=`<span style="width:${w(PACE.ok0)}">Too light</span><span style="width:${w(PACE.ok1-PACE.ok0)}">Good</span><span style="width:${w(0.98-PACE.ok1)}">Heavy</span><span style="width:2%"></span>`;
+}
+// what a release at pace p sends down the ice: a draw lands DRAWM metres long or short per unit of timing error
+// (white band = within 15 cm, green = within half a metre); hits gain or lose a little weight
+const DRAWM=10;
+function relShot(s,p){
+  const e=p-PACE.best,kind=s.kind||'draw';let v;
+  if(kind==='draw'){const A0=ICE.A;v=Math.sqrt(Math.max(0.05,s.v*s.v+2*A0*e*DRAWM));}
+  else v=s.v*(1+e*0.5);
+  v*=1+gauss()*0.001;
+  const gw=PACE.ok1-PACE.best,ang=gauss()*0.0004+(Math.abs(e)>gw?gauss()*(Math.abs(e)-gw)*0.02:0);
+  return{v,ang,m:v/s.v,e};
+}
+function paceOf(y){return(y-(HACK+0.3))/(0-(HACK+0.3));}
+function release(){
+  if(phase!=='aislide'||!auto||!auto.manual||curler.pose!=='slide')return;
+  const p=paceOf(curler.y),s=auto.s;
+  const r=relShot(s,p),v=r.v,ang=r.ang;
+  const off=(s.kind||'draw')==='draw'?`${Math.abs(r.e*DRAWM).toFixed(1)} m ${r.e<0?'short':'long'}`:`${Math.round(Math.abs(r.m-1)*100)||'under 1'}% ${r.e<0?'light':'heavy'}`;
+  const msg=p>=PACE.p0&&p<=PACE.p1?'Perfect release! Right on the call.':p<PACE.ok0?`Early: about ${off}.`:p<=PACE.ok1?`Good release: about ${off}.`:`Late: about ${off}.`;
+  auto=null;$('pace').hidden=true;
+  deliver(RED,s.bx,v,s.spin,curler.y,ang);say(msg+' Sweep!');
+}
+stage.addEventListener('pointerdown',e=>{if(phase==='aislide'&&auto&&auto.manual){e.preventDefault();release();}});
+function sg(t){$('sg').textContent=t;$('sg').hidden=!t;}
+$('shots').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){turn=+b.dataset.t;$('tin').classList.toggle('on',turn===1);$('tout').classList.toggle('on',turn===-1);replan();}
+});
+// sweeping
+const sweepOn=v=>{if(phase!=='run'||!live||live.team!==RED){sweeping=false;return;}sweeping=v&&G.stam>0;$('sweep').classList.toggle('on',sweeping);};
+$('sweep').addEventListener('pointerdown',e=>{e.preventDefault();sweepOn(true);});
+['pointerup','pointerleave','pointercancel'].forEach(x=>$('sweep').addEventListener(x,()=>sweepOn(false)));
+addEventListener('keydown',e=>{if(e.code==='Space'&&phase==='aislide'&&auto&&auto.manual){e.preventDefault();release();return;}if(e.code==='Space'&&phase==='run'){e.preventDefault();sweepOn(true);}});
+addEventListener('keyup',e=>{if(e.code==='Space')sweepOn(false);});
+
+// ---------- menu ----------
+const pick=(id)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));});
+['optEnds','optLvl','optMode','optChar'].forEach(pick);
+const val=id=>$(id).querySelector('.on').dataset.v;
+try{const p=JSON.parse(localStorage.getItem('hammer-opts')||'{}');for(const[k,v]of Object.entries(p)){const b=$(k)?.querySelector(`[data-v="${v}"]`);if(b)b.click();}}catch(e){}
+$('play').onclick=()=>{
+  const o={optEnds:val('optEnds'),optLvl:val('optLvl'),optMode:val('optMode'),optChar:val('optChar')};
+  try{localStorage.setItem('hammer-opts',JSON.stringify(o));}catch(e){}
+  $('start').hidden=true;char=o.optChar;
+  loadCast().then(()=>newGame(+o.optEnds,+o.optLvl,o.optMode));
+};
+function say3dFail(why){const n=$('note3d');n.textContent='The 3D curlers couldn\'t load here ('+why+'), so this game uses the top-down view.';n.hidden=false;}
+async function loadCast(){
+  if(!window.H3D){await new Promise(r=>{addEventListener('h3d',r,{once:true});setTimeout(r,6000);});}
+  if(!window.H3D){g3=false;say3dFail('the 3D files didn\'t load');return;}
+  $('load').hidden=false;$('note3d').hidden=true;
+  try{
+    if(!g3){await window.H3D.init(gl);g3=true;}
+    const all=['canadian_bowler','canadian_girl','grandma','burly','genz','retro'];
+    const others=all.filter(m=>m!==char).sort(()=>Math.random()-.5);
+    const mine=[char];
+    const theirs=[others[0]];
+    const u=l=>l.map(m=>(window.HASSET||'')+'models/'+m+'.glb');
+    await window.H3D.load(RED,u(mine),f=>$('load').textContent='Loading your team... '+Math.round(f*50)+'%');
+    await window.H3D.load(YEL,u(theirs),f=>$('load').textContent='Loading the Rivals... '+Math.round(50+f*50)+'%');
+  }catch(e){console.error(e);g3=false;say3dFail(String(e&&e.message||e));}
+  $('load').hidden=true;
+}
+
+// ---------- UI ----------
+function say(t){$('msg').textContent=t;}
+function showUI(){
+  const me=G&&thrower()===RED;
+  $('aim').hidden=!(phase==='aim'&&me);
+  $('swingBox').hidden=true;
+  sg('');
+  $('simpleBox').hidden=true;
+  $('sweepBox').hidden=!(phase==='run'&&live&&live.team===RED);
+}
+// rocks per team: how many each side has thrown this end, and how many are still waiting by the hack
+function thrownBy(t,n){let c=0;for(let i=0;i<n;i++)if((G.first+i)%2===t)c++;return c;}
+function rockPark(){
+  const busy=phase==='aislide'||phase==='slide'||phase==='run',me=G.n<16?thrower():-1;
+  return[RED,YEL].map(t=>{const th=thrownBy(t,G.n),cur=busy&&me===t?1:0,gone=phase==='run'&&me===t?1:0;
+    const inPlay=G.stones.filter(s=>s.in&&s.team===t).length;
+    return{left:8-th-cur,out:Math.max(0,th+gone-inPlay)};});
+}
+function drawBoard(){
+  const b=$('board');if(!G){b.innerHTML='';return;}
+  const n=Math.max(G.ends,G.scores[0].length);
+  let h='<tr><td class="t"></td><td class="rk">Rocks</td>'+Array.from({length:n},(_,i)=>`<td>${i+1}</td>`).join('')+'<td>T</td></tr>';
+  for(const t of[RED,YEL]){
+    const tot=G.scores[t].reduce((x,y)=>x+y,0);
+    h+=`<tr class="${phase!=='menu'&&G.n<16&&thrower()===t?'on':''}"><td class="t"><span class="dot" style="background:${COL[t]}"></span>${NAME[t]}${G.hammer===t?'<span class="hm">H</span>':''}</td>`+
+      (()=>{const th=Math.min(8,thrownBy(t,G.n)+(phase==='run'&&G.n<16&&thrower()===t?1:0));return`<td class="rk" title="${8-th} left to throw, ${th} thrown">`+Array.from({length:8},(_,i)=>`<i class="${i<8-th?'':'u'}" style="--c:${COL[t]}"></i>`).join('')+`<small>${8-th}</small></td>`;})()+
+      Array.from({length:n},(_,i)=>`<td>${G.scores[t][i]??''}</td>`).join('')+`<td><b>${tot}</b></td></tr>`;
+  }
+  b.innerHTML=h;
+}
+
+// ---------- drawing ----------
+const view={s:60,ox:0,w:0,h:0};
+const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;view.w=r.width;view.h=r.height;
+  view.base=Math.min(r.width/(2*HALF+0.4),r.height/4.4);view.wide=Math.min(r.width/(2*HALF+0.4),r.height/(BACK+0.8-HOGF+0.6));view.s=view.s||view.base;view.ox=r.width/2;cx.setTransform(d,0,0,d,0,0);});
+ro.observe(cv);
+for(let i=0;i<500;i++)pebble.push([Math.random()*2*HALF-HALF,Math.random()*42-10]);
+const X=x=>view.ox+x*view.s,Y=y=>(cam.top-y)*view.s;
+function ring(y,rad,col){cx.fillStyle=col;cx.beginPath();cx.arc(X(0),Y(y),rad*view.s,0,7);cx.fill();}
+function house(y){ring(y,HOUSE,'#1F6FB2');ring(y,1.22,'#F5FAFD');ring(y,0.61,'#C8102E');ring(y,0.15,'#F5FAFD');}
+function line(y,col,w){cx.strokeStyle=col;cx.lineWidth=w;cx.beginPath();cx.moveTo(X(-HALF),Y(y));cx.lineTo(X(HALF),Y(y));cx.stroke();}
+function stone(s,glow){
+  const x=X(s.x),y=Y(s.y),r=R*view.s;
+  cx.fillStyle='rgba(11,37,69,.18)';cx.beginPath();cx.ellipse(x+r*.15,y+r*.2,r,r*.95,0,0,7);cx.fill();
+  cx.fillStyle='#8A9BAD';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
+  cx.fillStyle='#C3CFDB';cx.beginPath();cx.arc(x,y,r*.82,0,7);cx.fill();
+  cx.save();cx.translate(x,y);cx.rotate(s.rot||0);cx.fillStyle=COL[s.team];
+  cx.beginPath();cx.roundRect(-r*.55,-r*.2,r*1.1,r*.4,r*.2);cx.fill();cx.fillStyle='rgba(255,255,255,.5)';cx.fillRect(-r*.45,-r*.16,r*.9,r*.08);cx.restore();
+  if(glow){cx.strokeStyle='#F2C230';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,r+3,0,7);cx.stroke();}
+}
+function person(x,y,team,scale,hasBroom,brx,bry){
+  const s=view.s*scale;
+  cx.fillStyle='rgba(11,37,69,.18)';cx.beginPath();cx.ellipse(X(x)+4,Y(y)+5,s*.26,s*.2,0,0,7);cx.fill();
+  if(hasBroom){cx.strokeStyle='#0B2545';cx.lineWidth=Math.max(2,s*.05);cx.beginPath();cx.moveTo(X(x),Y(y));cx.lineTo(X(brx),Y(bry));cx.stroke();
+    cx.fillStyle='#0B2545';cx.beginPath();cx.roundRect(X(brx)-s*.12,Y(bry)-s*.05,s*.24,s*.1,3);cx.fill();}
+  cx.fillStyle=COL[team];cx.beginPath();cx.ellipse(X(x),Y(y),s*.25,s*.18,0,0,7);cx.fill();
+  cx.fillStyle='#0B2545';cx.beginPath();cx.arc(X(x),Y(y)-s*.02,s*.1,0,7);cx.fill();
+  cx.fillStyle=team===RED?'#FFFFFF':'#0B2545';cx.beginPath();cx.arc(X(x),Y(y)-s*.02,s*.04,0,7);cx.fill();
+}
+function slider(c){
+  // top-down curler in the slide: trailing leg, body over the stone, broom out to the side
+  const s=view.s,x=X(c.x),y=Y(c.y-0.6);
+  cx.fillStyle='rgba(11,37,69,.18)';cx.beginPath();cx.ellipse(x+4,y+s*.35,s*.3,s*.6,0,0,7);cx.fill();
+  cx.strokeStyle='#1A2B40';cx.lineWidth=s*.13;cx.lineCap='round';cx.beginPath();cx.moveTo(x+s*.08,y+s*.25);cx.lineTo(x+s*.15,y+s*1.0);cx.stroke();
+  cx.strokeStyle='#0B2545';cx.lineWidth=Math.max(2,s*.05);cx.beginPath();cx.moveTo(x-s*.2,y-s*.05);cx.lineTo(x-s*.75,y+s*.15);cx.stroke();
+  cx.fillStyle='#0B2545';cx.beginPath();cx.roundRect(x-s*.95,y+s*.08,s*.3,s*.14,3);cx.fill();
+  cx.fillStyle=COL[c.team];cx.beginPath();cx.ellipse(x,y,s*.27,s*.33,0,0,7);cx.fill();
+  cx.fillStyle='#0B2545';cx.beginPath();cx.arc(x,y-s*.25,s*.13,0,7);cx.fill();
+  cx.fillStyle=c.team===RED?'#C8102E':'#F2C230';cx.beginPath();cx.arc(x,y-s*.3,s*.05,0,7);cx.fill();
+  if(c.hasStone)stone({x:c.x,y:c.y,team:c.team,rot:0});
+}
+function draw(){
+  const w=view.w,h=view.h;if(!w)return;
+  cx.fillStyle='#0B2545';cx.fillRect(0,0,w,h);
+  cx.fillStyle='#F5FAFD';cx.fillRect(X(-HALF),0,2*HALF*view.s,h);
+  cx.fillStyle='rgba(31,111,178,.07)';for(const p of pebble){const y=Y(p[1]);if(y>-4&&y<h+4)cx.fillRect(X(p[0]),y,2,2);}
+  // free guard zone tint
+  const fz=G&&G.n<5;if(fz){cx.fillStyle='rgba(242,194,48,.05)';cx.fillRect(X(-HALF),Y(TEEF-HOUSE),2*HALF*view.s,Y(HOGF)-Y(TEEF-HOUSE));}
+  house(TEEF);house(TEEN);
+  cx.strokeStyle='#9FB2C4';cx.lineWidth=1;cx.beginPath();cx.moveTo(X(0),Y(BACK+1.2));cx.lineTo(X(0),Y(HACK-1));cx.stroke();
+  line(TEEF,'#0B2545',1);line(TEEN,'#0B2545',1);line(BACK,'#0B2545',1.5);line(TEEN-HOUSE,'#0B2545',1.5);
+  line(HOGF,'#C8102E',4);line(0,'#C8102E',4);
+  cx.fillStyle='#0B2545';cx.fillRect(X(-0.25),Y(HACK)-3,view.s*.18,6);cx.fillRect(X(0.07),Y(HACK)-3,view.s*.18,6);
+  cx.font='600 11px Inter,sans-serif';cx.fillStyle='#4A6078';
+  cx.fillText('HOG LINE',X(-HALF)+6,Y(HOGF)-6);cx.fillText('HOG LINE',X(-HALF)+6,Y(0)-6);
+  if(fz)cx.fillText('FREE GUARD ZONE',X(-HALF)+6,Y(HOGF+3));
+  // aiming: dashed line to the skip's broom, the target, and which way it will curl
+  if(phase==='aim'&&tgt&&plan){
+    const i=tgtInfo(),o=[0,cam.top-view.h/view.s];
+    cx.setLineDash([8,7]);cx.strokeStyle='rgba(11,37,69,.55)';cx.lineWidth=2;cx.beginPath();cx.moveTo(X(o[0]+Math.tan(plan.th)*(o[1]+1.5)),Y(o[1]));cx.lineTo(X(broom.x),Y(TEEF));cx.stroke();cx.setLineDash([]);
+    // the skip's broom
+    cx.strokeStyle='#0B2545';cx.lineWidth=4;cx.beginPath();cx.moveTo(X(broom.x),Y(TEEF));cx.lineTo(X(broom.x)+8,Y(TEEF)-34);cx.stroke();
+    cx.fillStyle='#0B2545';cx.beginPath();cx.roundRect(X(broom.x)-14,Y(TEEF)-5,28,10,3);cx.fill();
+    cx.font='700 12px Inter,sans-serif';cx.fillStyle='#0B2545';cx.fillText('Aim here',X(broom.x)+12,Y(TEEF)-26);
+    // target
+    if(tgt.kind==='hit'){cx.strokeStyle=i.col;cx.lineWidth=4;cx.beginPath();cx.arc(X(tgt.x),Y(tgt.y),R*view.s+8,0,7);cx.stroke();}
+    else{cx.setLineDash([4,4]);cx.strokeStyle=i.col;cx.lineWidth=3;cx.beginPath();cx.arc(X(tgt.x),Y(tgt.y),R*view.s,0,7);cx.stroke();cx.setLineDash([]);}
+    // curl arrow: from the aim line, bending into the target
+    const syw=tgt.y-2.2,sx=X(Math.tan(plan.th)*(syw+1.5)),sy=Y(syw),ex=X(tgt.x)-Math.sign(tgt.x-broom.x)*(R*view.s+6),ey=Y(tgt.y);
+    if(Math.abs(X(tgt.x)-sx)>10){cx.strokeStyle=i.col;cx.lineWidth=3;cx.beginPath();cx.moveTo(sx,sy);cx.quadraticCurveTo(sx,ey,ex,ey);cx.stroke();
+      const d=Math.sign(ex-sx);cx.fillStyle=i.col;cx.beginPath();cx.moveTo(ex+d*4,ey);cx.lineTo(ex-d*8,ey-6);cx.lineTo(ex-d*8,ey+6);cx.fill();}
+  }
+  for(const s of(G?G.stones:[]))if(s.in)stone(s,s===live);
+  // sweepers
+  if(live&&live.in&&live.mv&&live.y<TEEF+0.5){
+    const t=performance.now()/90,o=sweeping?Math.sin(t)*0.12:0;
+    for(const sd of[-1,1]){person(live.x+sd*0.55,live.y+0.75,live.team,.85,true,live.x+sd*0.12+o*sd,live.y+0.42);}
+  }
+  if(curler&&curler.y<TEEN+4)slider(curler);
+  // read-outs
+  if(live&&live.in&&live.mv){
+    const bx0=view.w-164;cx.fillStyle='rgba(11,37,69,.85)';cx.beginPath();cx.roundRect(bx0,10,154,46,10);cx.fill();
+    cx.fillStyle='#fff';cx.font='600 12px Inter,sans-serif';
+    const d=live.y<0?'In the slide':live.y<HOGF?`${(HOGF-live.y).toFixed(1)} m to the hog line`:live.y<TEEF?`${(TEEF-live.y).toFixed(1)} m to the tee`:'In the house';
+    cx.fillText(d,bx0+10,30);cx.fillText(`Speed ${(Math.hypot(live.vx,live.vy)).toFixed(2)} m/s`,bx0+10,47);
+  }
+}
+
+// ---------- main loop ----------
+let lastT=performance.now();
+function frame(t){
+  let dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
+  if(phase==='slide'&&curler){
+    const el=(t-(sw?.t0||t))/1000;
+    curler.y+=dt*(2.4+el*1.3);curler.slide=Math.min(1,curler.slide+dt*3);curler.back=Math.max(0,curler.back-dt*4);
+    if(curler.y>=-0.05){ // hog line reached with the stone still in hand
+      sw=null;sg('');
+      curler.hasStone=false;phase='wait';G.n++;say('Hog line violation: you held on past the hog line. The stone is removed.');
+      setTimeout(()=>{curler=null;nextStone();},1800);
+    }
+  }
+  if(phase==='aislide'&&auto&&curler){
+    auto.t+=dt;const a=auto.t;
+    if(a<0.5){curler.back=0;}
+    else if(a<1.2){curler.back=Math.min(1,(a-0.5)/0.6)*0.8;}
+    else{curler.pose='slide';curler.slide=Math.min(1,curler.slide+dt*3);curler.back=Math.max(0,curler.back-dt*4);curler.y+=dt*(auto&&auto.manual?2.6+(a-1.2)*2.2:2.4+(a-1.2)*1.3);
+      if(auto.manual){const p=paceOf(curler.y);$('pace').hidden=false;$('pmk').style.left=(Math.min(1,p)*100)+'%';
+        const w=$('pword');w.textContent=p<PACE.ok0-0.12?'Steady...':p<PACE.ok0?'Almost...':p<=PACE.ok1?'NOW!':'Heavy!';w.style.color=p<PACE.ok0?'#B9CCE0':p<=PACE.ok1?'#3fbf6a':'#e8b33a';
+        if(p>=0.98){auto=null;$('pace').hidden=true;curler.hasStone=false;phase='wait';G.n++;say('Hog line violation: you held on too long. The stone is removed.');setTimeout(()=>{curler=null;nextStone();},1800);}}
+      else{if(auto.relAt===undefined)auto.relAt=auto.team===RED?PACE.best+gauss()*0.03:0.8;
+        if(paceOf(curler.y)>=auto.relAt){const s=auto.s,me=curler.team===RED,p=paceOf(curler.y);auto=null;
+          const r=me?relShot(s,p):null;deliver(curler.team,s.bx,me?r.v:s.v,s.spin,curler.y,me?r.ang:s.ang);}}}
+  }
+  if(phase==='run'&&G){
+    if(sweeping){G.stam=Math.max(0,G.stam-dt*9);$('stamI').style.width=G.stam+'%';if(!G.stam)sweepOn(false);}
+    let aiSw=false;
+    if(live&&live.team===YEL&&G.plan&&live.mv&&live.y<TEEF){const sp=Math.hypot(live.vx,live.vy);aiSw=live.y+sp*sp/(2*A)<G.plan.stop-0.15;}
+    sweepVis=(sweeping||aiSw)&&live&&live.mv&&live.y<TEEF;
+    const sws=sweeping&&live?{s:live,f:G.stam>15?1:0.5}:aiSw&&live?{s:live,f:1}:null;
+    if(live&&live.team===RED&&live.mv&&g3){
+      const sp=Math.hypot(live.vx,live.vy),pred=live.y+sp*sp/(2*ICE.A),tgt=plan&&plan.kind==='draw'?plan.ty:null;
+      sg(live.y>TEEF?'':tgt===null?'Skip: "It\'s heavy, let it go!"':pred<tgt-0.3?'Skip: "Hard! Sweep hard!"':pred>tgt+0.6?'Skip: "Off! Off! Leave it!"':'Skip: "Whoa, that looks good."');
+    }
+    let mv=false;const sub=Math.ceil(dt*TS/0.01);for(let i=0;i<sub;i++)mv=step(G.stones,dt*TS/sub,sws)||mv;
+    if(curler){curler.vy=Math.max(0,curler.vy-dt*1.6);curler.y+=curler.vy*dt;}
+    if(live){const ty=live.in?Math.min(BACK+0.7,Math.max(HACK+view.h/view.s-0.6,live.y+view.h/view.s*0.6)):cam.top;cam.goal=ty;}
+    if(!mv){curler=null;sweepVis=false;sg('');finishThrow();}
+  }else if(phase==='slide'||phase==='swing'||phase==='set'||phase==='aislide'){cam.goal=HACK-0.8+view.h/view.s;}
+  else if(cam.goal===undefined)cam.goal=BACK+0.7;
+  cam.top+=(cam.goal-cam.top)*Math.min(1,dt*(phase==='run'?6:3));
+  if(view.base){const ts=phase==='aim'&&wide?view.wide:view.base;view.s+=(ts-view.s)*Math.min(1,dt*8);}
+  $('zoom').hidden=phase!=='aim';
+  $('icel').style.visibility=phase==='aim'||phase==='ai'||phase==='wait'?'visible':'hidden';
+  if(curler)lastCurler=curler;const cu=curler||lastCurler;
+  const want3d=g3&&cu&&G&&(phase==='set'||phase==='swing'||phase==='slide'||phase==='aislide'||phase==='run'||phase==='wait');
+  gl.hidden=!want3d;
+  if(want3d){const ls=live||lastLive;try{window.H3D.frame({team:cu.team,pose:cu.pose,back:cu.back,slide:cu.slide,curlerY:cu.y,stoneTeam:cu.team,broomX:cu.team===YEL?broom.ai:broom.x,
+      view:(phase==='run'||phase==='wait')?'over':'deliver',
+      stones:G.stones.filter(s=>s.in&&s!==live&&s!==lastLive).map(s=>({x:s.x,y:s.y,rot:s.rot,team:s.team})),sweeping:sweepVis,sweepTo:TEEF,park:rockPark(),
+      stone:(ls&&!cu.hasStone&&(phase==='run'||phase==='wait'))?{x:ls.x,y:ls.y,rot:ls.rot,moving:ls.mv&&ls.in}:null});}catch(e){console.error(e);g3=false;}}
+  else draw();
+  try{sndFrame(dt);}catch(e){}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- sound ----------
+// Like Headpin: three music tracks that take turns and a soft crowd murmur, started by the first tap.
+// The music button turns off only the music; the sound button turns everything off.
+// Curling sounds are made live: the rumble of granite on pebbled ice, the clack of rocks, brooms on the ice.
+const SND={on:true,music:true,ac:null,master:null,mg:null,cg:null,fx:null,buf:{},busy:{},ti:0,noise:null,glide:null,gf:null,sweepT:0,sweepSide:1};
+const AUD_BASE=window.HASSET?['https://cdn.jsdelivr.net/gh/bbeehler/headpin-assets@461695fbf4517ba5e78f6101bbf07e51fd8fafbf/audio/']:['audio/','https://cdn.jsdelivr.net/gh/bbeehler/headpin-assets@461695fbf4517ba5e78f6101bbf07e51fd8fafbf/audio/'];
+const AUD_PATH={music1:'music1',music2:'music2',music3:'music3',crowd:'crowd',crowd_cheer:'sfx/crowd_cheer',crowd_clap:'sfx/crowd_clap',crowd_roar:'sfx/crowd_roar'};
+try{const p=JSON.parse(localStorage.getItem('hammer-sound')||'{}');if(p.on===false)SND.on=false;if(p.music===false)SND.music=false;}catch(e){}
+function sndLoad(n){
+  if(SND.buf[n])return Promise.resolve(SND.buf[n]);
+  if(!SND.busy[n])SND.busy[n]=(async()=>{for(const b of AUD_BASE){try{const u=b==='audio/'?b+n+'.mp3':b+AUD_PATH[n]+'.mp3';const r=await fetch(u);if(!r.ok)continue;const ab=await r.arrayBuffer();
+      const x=await new Promise((ok,no)=>SND.ac.decodeAudioData(ab,ok,no));SND.buf[n]=x;return x;}catch(e){}}return null;})();
+  return SND.busy[n];
+}
+function sndInit(){
+  if(SND.ac||!SND.on)return;
+  try{SND.ac=new(window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}}catch(e){return;}
+  const ac=SND.ac;SND.master=ac.createGain();SND.master.connect(ac.destination);
+  SND.mg=ac.createGain();SND.mg.gain.value=SND.music?0.22:0;SND.mg.connect(SND.master);
+  SND.cg=ac.createGain();SND.cg.gain.value=0.16;SND.cg.connect(SND.master);
+  SND.fx=ac.createGain();SND.fx.gain.value=0.9;SND.fx.connect(SND.master);
+  // two seconds of brown noise feeds the rumble and the brooms
+  const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);let last=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.5;}SND.noise=n;
+  const wn=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),wd=wn.getChannelData(0);for(let i=0;i<wd.length;i++)wd[i]=Math.random()*2-1;SND.white=wn;
+  const src=ac.createBufferSource();src.buffer=n;src.loop=true;SND.gf=ac.createBiquadFilter();SND.gf.type='lowpass';SND.gf.frequency.value=180;SND.gf.Q.value=0.7;
+  SND.glide=ac.createGain();SND.glide.gain.value=0;src.connect(SND.gf);SND.gf.connect(SND.glide);SND.glide.connect(SND.fx);src.start();
+  sndLoad('crowd').then(b=>{if(!b)return;const c=ac.createBufferSource();c.buffer=b;c.loop=true;c.connect(SND.cg);c.start();});
+  sndNextTrack();
+}
+function sndNextTrack(){
+  const ac=SND.ac;if(!ac)return;const n=['music1','music2','music3'][SND.ti++%3];
+  sndLoad(n).then(b=>{if(!b)return;const m=ac.createBufferSource();m.buffer=b;m.connect(SND.mg);m.onended=sndNextTrack;m.start();});
+}
+function sndPlay(n,vol=1,delay=0){if(!SND.ac||!SND.on)return;sndLoad(n).then(b=>{if(!b)return;const g=SND.ac.createGain();g.gain.value=vol;g.connect(SND.fx);const s=SND.ac.createBufferSource();s.buffer=b;s.connect(g);s.start(SND.ac.currentTime+delay);});}
+// granite on granite: a sharp knock with a ringing body, louder for harder hits
+function sndClack(rel){
+  const ac=SND.ac;if(!ac||!SND.on)return;const t=ac.currentTime,v=Math.min(1,0.25+rel*0.5);
+  const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(1850,t);o.frequency.exponentialRampToValueAtTime(900,t+0.06);
+  og.gain.setValueAtTime(v*0.55,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.16);o.connect(og);og.connect(SND.fx);o.start(t);o.stop(t+0.18);
+  const b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.value=420;bg.gain.setValueAtTime(v*0.35,t);bg.gain.exponentialRampToValueAtTime(0.001,t+0.25);b.connect(bg);bg.connect(SND.fx);b.start(t);b.stop(t+0.27);
+  const ns=ac.createBufferSource(),nf=ac.createBiquadFilter(),ng=ac.createGain();ns.buffer=SND.white;nf.type='bandpass';nf.frequency.value=3200;nf.Q.value=1.5;
+  ng.gain.setValueAtTime(v*0.8,t);ng.gain.exponentialRampToValueAtTime(0.001,t+0.04);ns.connect(nf);nf.connect(ng);ng.connect(SND.fx);ns.start(t);ns.stop(t+0.05);
+  try{navigator.vibrate&&navigator.vibrate(Math.round(10+rel*15));}catch(e){}
+}
+// one broom stroke: a short swish of filtered noise, alternating sides
+function sndStroke(){
+  const ac=SND.ac;if(!ac||!SND.on)return;const t=ac.currentTime;
+  const ns=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();ns.buffer=SND.white;f.type='bandpass';f.frequency.value=1400+Math.random()*500;f.Q.value=0.8;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.22,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.11);
+  let out=g;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=0.35*(SND.sweepSide=-SND.sweepSide);g.connect(p);out=p;}
+  ns.connect(f);f.connect(g);out.connect(SND.fx);ns.start(t,Math.random()*0.5);ns.stop(t+0.13);
+}
+// called every frame: rumble follows the fastest moving rock, brooms beat while anyone sweeps, clacks when rocks meet
+function sndFrame(dt){
+  if(!SND.ac||!SND.on)return;
+  let sp=0;if(G&&(phase==='run'))for(const s of G.stones)if(s.in&&s.mv)sp=Math.max(sp,Math.hypot(s.vx,s.vy));
+  if(phase==='aislide'&&curler&&curler.pose==='slide')sp=Math.max(sp,1.2);
+  const t=SND.ac.currentTime,target=sp>0.02?Math.min(0.55,0.12+sp*0.16):0;
+  SND.glide.gain.setTargetAtTime(target,t,0.08);SND.gf.frequency.setTargetAtTime(110+sp*70,t,0.1);
+  if(sweepVis){SND.sweepT-=dt;if(SND.sweepT<=0){sndStroke();SND.sweepT=0.17;}}else SND.sweepT=0;
+  if(G&&G.clack){sndClack(G.clack);G.clack=0;}
+}
+function sndSave(){try{localStorage.setItem('hammer-sound',JSON.stringify({on:SND.on,music:SND.music}));}catch(e){}}
+function sndButtons(){
+  $('snd').setAttribute('aria-pressed',SND.on);$('snd').classList.toggle('off',!SND.on);$('snd').setAttribute('aria-label',SND.on?'Sound is on. Tap to turn it off.':'Sound is off. Tap to turn it on.');
+  $('mus').setAttribute('aria-pressed',SND.music);$('mus').classList.toggle('off',!SND.music||!SND.on);$('mus').setAttribute('aria-label',SND.music?'Music is on. Tap to turn it off.':'Music is off. Tap to turn it on.');
+}
+$('snd').onclick=()=>{SND.on=!SND.on;sndSave();sndButtons();if(SND.on){sndInit();SND.ac&&SND.ac.resume();SND.master&&(SND.master.gain.value=1);}else if(SND.master)SND.master.gain.value=0;};
+$('mus').onclick=()=>{SND.music=!SND.music;sndSave();sndButtons();if(SND.mg)SND.mg.gain.setTargetAtTime(SND.music?0.22:0,SND.ac.currentTime,0.3);};
+addEventListener('pointerdown',()=>{sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume();},{capture:true});
+document.addEventListener('visibilitychange',()=>{if(!SND.ac)return;document.hidden?SND.ac.suspend():SND.on&&SND.ac.resume();});
+sndButtons();
+
+// ---------- accounts: one sign-in shared with Headpin ----------
+// Hammer uses Headpin's player accounts. Games, XP and the leaderboard are saved by the database's own
+// functions (hammer_game_done etc.), which check each result; the page can't write anything else.
+const SBCFG={url:'https://qczccmwfmpcaupxgbees.supabase.co',key:'sb_publishable_fcm54zYEZ1BrYoBGfckHxQ_FnWInfTf'};
+let SB=null,ME=null,USER=null;
+try{SB=window.supabase?window.supabase.createClient(SBCFG.url,SBCFG.key,{auth:{storageKey:'hammer-auth',persistSession:true,autoRefreshToken:true}}):null;}catch(e){SB=null;}
+async function meLoad(){
+  if(!SB||!USER){ME=null;meShow();return;}
+  try{const {data,error}=await SB.rpc('hammer_me');if(error)throw error;ME=data;}catch(e){ME=null;}
+  meShow();
+}
+function meName(){return ME&&ME.name?ME.name:USER&&USER.email?USER.email.split('@')[0]:'You';}
+function meShow(){
+  const who=$('who');
+  if(!SB){who.hidden=true;$('acctBox').hidden=true;return;}
+  if(!USER){who.textContent='Sign in';$('acctTxt').textContent='Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.';$('acctGo').hidden=false;return;}
+  const lv=ME?ME.level:1;who.textContent=`${meName()} · Lv ${lv}`;$('acctGo').hidden=true;
+  $('acctTxt').innerHTML=ME?`Signed in as <b>${esc(meName())}</b>. Level ${ME.level}, ${ME.xp.toLocaleString()} XP. Record ${ME.wins}–${ME.losses}${ME.rank?`, #${ME.rank} on the leaderboard`:''}.`:`Signed in as <b>${esc(meName())}</b>.`;
+}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function openSign(){$('signMsg').hidden=true;$('signov').hidden=false;setTimeout(()=>$('em').focus(),50);}
+function signMsg(t){$('signMsg').textContent=t;$('signMsg').hidden=false;}
+$('who').onclick=()=>{if(!USER)openSign();else openMe();};
+$('acctGo').onclick=openSign;
+$('signX').onclick=()=>{$('signov').hidden=true;};
+$('signIn').onclick=async()=>{
+  const em=$('em').value.trim(),pw=$('pwd').value;if(!em||!pw){signMsg('Type your email and password.');return;}
+  $('signIn').disabled=true;signMsg('Signing in...');
+  try{const {error}=await SB.auth.signInWithPassword({email:em,password:pw});if(error)throw error;$('signov').hidden=true;$('pwd').value='';}
+  catch(e){signMsg(/confirm/i.test(e.message||'')?'Check your email and tap the link to confirm your account first.':'That email and password don\'t match. Try again, or reset your password on headpin.ca.');}
+  $('signIn').disabled=false;
+};
+$('signUp').onclick=async()=>{
+  const em=$('em').value.trim(),pw=$('pwd').value;if(!em||pw.length<8){signMsg('Type your email and a password with at least 8 characters, then tap Create.');return;}
+  $('signUp').disabled=true;
+  try{const {data,error}=await SB.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin}});if(error)throw error;
+    if(data.session){$('signov').hidden=true;}else signMsg('Almost done: check your email and tap the link to confirm. Then sign in here. The same account works on Headpin.');}
+  catch(e){signMsg(e.message||'Could not create the account. Try again.');}
+  $('signUp').disabled=false;
+};
+function openMe(){
+  $('meName').textContent=meName();
+  if(ME){const lvBase=Math.pow(ME.level-1,2)*100,need=ME.next_xp-lvBase,have=ME.xp-lvBase;
+    $('meStats').textContent=`Level ${ME.level}. ${ME.games} games, ${ME.wins} wins, ${ME.losses} losses. Best end: ${ME.best_end}. Points for ${ME.points_for}, against ${ME.points_against}.${ME.rank?` #${ME.rank} on the leaderboard.`:''}`;
+    $('xpfill').style.width=Math.max(2,Math.min(100,have/need*100))+'%';$('meXp').textContent=`${ME.xp.toLocaleString()} XP. ${(ME.next_xp-ME.xp).toLocaleString()} XP to level ${ME.level+1}.`;}
+  else{$('meStats').textContent='Play a game to start earning XP.';$('xpfill').style.width='0';$('meXp').textContent='';}
+  $('meov').hidden=false;
+}
+$('meX').onclick=()=>{$('meov').hidden=true;};
+$('signOut').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}$('meov').hidden=true;};
+async function openLead(){
+  $('leadList').innerHTML='<li>Loading...</li>';$('leadov').hidden=false;
+  try{const {data,error}=await SB.rpc('hammer_board');if(error)throw error;
+    $('leadList').innerHTML=data.length?data.map(r=>`<li class="${r.me?'me':''}"><b>${esc(r.name)}</b>${r.city?` (${esc(r.city)})`:''}: level ${r.level}, ${r.xp.toLocaleString()} XP, ${r.wins}–${r.losses}</li>`).join(''):'<li>No games yet. Be the first on the board.</li>';}
+  catch(e){$('leadList').innerHTML='<li>The leaderboard couldn\'t load. Try again in a moment.</li>';}
+}
+$('leadGo').onclick=openLead;$('meLead').onclick=()=>{$('meov').hidden=true;openLead();};$('leadX').onclick=()=>{$('leadov').hidden=true;};
+// tap outside a pop-up to close it, like Headpin
+['signov','meov','leadov'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)$(id).hidden=true;}));
+// saves a finished game; returns a line for the end card
+async function saveGame(){
+  if(!SB||!USER||!G)return'Sign in to save this game and earn XP.';
+  try{const {data,error}=await SB.rpc('hammer_game_done',{lvl:G.mode==='simple'?0:G.lvl,ends_planned:G.ends,mine:G.scores[RED],theirs:G.scores[YEL],curler:char});if(error)throw error;
+    await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
+  catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
+}
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();});}
+meShow();
+
+// ---------- keep the game through a page refresh ----------
+function snapData(){return G&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
+function save(){try{if(window.claude?.hot)window.claude.hot.snapshot(snapData);else localStorage.setItem('hammer-game',JSON.stringify(snapData()));}catch(e){}}
+function boot(d){
+  if(d&&d.G){G=d.G;broom=d.broom||broom;shot=d.shot||'draw';turn=d.turn||1;$('start').hidden=true;
+    if(d.phase==='over'){phase='menu';$('start').hidden=false;}
+    else{char=d.char||char;phase='wait';ICE=G.ice||NOM;if(G.ice)$('icel').textContent='Ice: '+G.ice.label;say('Loading your team...');loadCast().then(nextStone);}}
+  drawBoard();
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else if(window.claude?.hot)boot(window.claude.hot.data??{});else{let d={};try{d=JSON.parse(localStorage.getItem('hammer-game')||'{}');}catch(e){}boot(d);}
+window.__hammer={get ICE(){return ICE},get plan(){return plan},get curlerY(){return curler&&curler.y},paceOf,get live(){return live||lastLive},get G(){return G},get phase(){return phase},deliver,aiShot,score,boot,get g3(){return g3},solve,launch,step,relShot,PACE,set ICEx(v){ICE=v},SND,saveGame};
+}
+</script>
+</body>
+</html>
