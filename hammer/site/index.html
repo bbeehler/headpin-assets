@@ -37,6 +37,7 @@ header a{color:var(--soft);font-size:13px;margin-left:auto}
 a.go.btn{display:block;text-align:center;text-decoration:none;color:#fff;padding:12px;font-size:17px;font-weight:800}
 #payov{z-index:5}
 .lock{opacity:.55}
+#acctBox .notice{background:#F2C230;color:#0B2545;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-weight:700}
 #acctBox .free{color:#3fbf6a;font-weight:700}#acctBox .used{color:#F2C230;font-weight:700}
 .ib{background:none;border:1px solid var(--line);color:#fff;border-radius:10px;width:36px;height:36px;display:grid;place-items:center;padding:0;cursor:pointer}.ib .x{display:none}.ib.off{color:var(--soft)}.ib.off .x{display:inline}
 #board{border-collapse:collapse;font-size:13px}
@@ -93,7 +94,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <header>
 <h1><a href="/?home=1" id="homeLink" style="color:inherit;text-decoration:none">HAMMER</a></h1>
 <table id="board" aria-label="Scoreboard"></table>
-<a href="https://headpin.ca">Switch to Headpin</a>
+<a href="https://headpin.ca/#play" id="toHeadpin">🎳 Switch to Headpin</a>
 <button class="chip" id="storeHead">Store</button>
 <button class="chip" id="who">Sign in</button>
 <button class="ib" id="mus" aria-pressed="true" aria-label="Music is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
@@ -180,7 +181,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <h2 id="endT">End 1</h2>
 <p id="endP"></p>
 <button class="go" id="next">Next end</button>
-<a class="btn" id="hp" href="https://headpin.ca" hidden>Play Headpin</a>
+<a class="btn" id="hp" href="https://headpin.ca/#play" hidden>Play Headpin</a>
 </div>
 </div>
 </div>
@@ -805,7 +806,19 @@ sndButtons();
 const SBCFG={url:'https://qczccmwfmpcaupxgbees.supabase.co',key:'sb_publishable_fcm54zYEZ1BrYoBGfckHxQ_FnWInfTf'};
 let SB=null,ME=null,USER=null;
 const LIVE=!!window.HASSET||location.hostname==='localhost';
-try{SB=LIVE&&window.supabase?window.supabase.createClient(SBCFG.url,SBCFG.key,{auth:{storageKey:'hammer-auth',persistSession:true,autoRefreshToken:true}}):null;}catch(e){SB=null;}
+/* one sign-in for Headpin and Hammer: the session is kept in a cookie for all of headpin.ca (headpin.ca and hammer.headpin.ca), in pieces small enough for cookies. An older sign-in saved on this device is moved over once. */
+const HPAUTH=(function(LEGACY){
+  const D=/(^|\.)headpin\.ca$/.test(location.hostname)?'; domain=.headpin.ca':'',A='; path=/; max-age=31536000; samesite=lax'+(location.protocol==='https:'?'; secure':'')+D,Z='; path=/; max-age=0'+D;
+  const jar=()=>{const m={};document.cookie.split('; ').forEach(c=>{const i=c.indexOf('=');if(i>0)m[c.slice(0,i)]=c.slice(i+1);});return m;};
+  const rd=k=>{const m=jar(),n=parseInt(m[k+'.n']||'0',10);if(!n)return null;let s='';for(let i=0;i<n;i++){if(m[k+'.'+i]==null)return null;s+=m[k+'.'+i];}try{return decodeURIComponent(s);}catch(e){return null;}};
+  const rm=k=>{const n=parseInt(jar()[k+'.n']||'0',10);for(let i=0;i<Math.max(n,4);i++)document.cookie=k+'.'+i+'='+Z;document.cookie=k+'.n='+Z;};
+  const wr=k=>v=>{const e=encodeURIComponent(v),p=[];for(let i=0;i<e.length;i+=3000)p.push(e.slice(i,i+3000));const old=parseInt(jar()[k+'.n']||'0',10);
+    p.forEach((x,i)=>{document.cookie=k+'.'+i+'='+x+A;});for(let i=p.length;i<old;i++)document.cookie=k+'.'+i+'='+Z;document.cookie=k+'.n='+p.length+A;};
+  const ls=(f,x)=>{try{return f(x);}catch(e){return null;}};
+  return {getItem:k=>{let v=rd(k);if(v==null&&/auth$/.test(k)){const L=LEGACY.map(x=>ls(y=>localStorage.getItem(y),x)).find(Boolean);if(L){wr(k)(L);v=rd(k)||L;}}return v;},
+    setItem:(k,v)=>wr(k)(v),removeItem:k=>{rm(k);if(/auth$/.test(k))LEGACY.forEach(x=>ls(y=>localStorage.removeItem(y),x));}};
+})(['sb-qczccmwfmpcaupxgbees-auth-token','hammer-auth']);
+try{SB=LIVE&&window.supabase?window.supabase.createClient(SBCFG.url,SBCFG.key,{auth:{storage:HPAUTH,storageKey:'hp-auth',persistSession:true,autoRefreshToken:true}}):null;}catch(e){SB=null;}
 async function meLoad(){
   if(!SB||!USER){ME=null;meShow();return;}
   try{const {data,error}=await SB.rpc('hammer_me');if(error)throw error;ME=data;}catch(e){ME=null;}
@@ -853,7 +866,7 @@ function openMe(){
   $('meov').hidden=false;
 }
 $('meX').onclick=()=>{$('meov').hidden=true;};
-async function doSignOut(){try{await SB.auth.signOut();}catch(e){}try{localStorage.removeItem('hammer-auth');}catch(e){}USER=null;ME=null;STORE=null;POW={...NOPOW};$('meov').hidden=true;meShow();curlerLocks();accLoad();say('You\'re signed out.');}
+async function doSignOut(){try{await SB.auth.signOut();}catch(e){}USER=null;ME=null;STORE=null;POW={...NOPOW};$('meov').hidden=true;meShow();curlerLocks();accLoad();say('You\'re signed out.');}
 $('signOut').onclick=doSignOut;$('acctOut').onclick=doSignOut;
 async function openLead(){
   $('leadList').innerHTML='<li>Loading...</li>';$('leadov').hidden=false;
@@ -892,19 +905,23 @@ function accShow(){
   eight.classList.toggle('lock',!mem);eight.textContent=mem?'8 ends':'8 ends 🔒';
   if(!mem&&eight.classList.contains('on')){eight.classList.remove('on');$('optEnds').querySelector('[data-v="4"]').classList.add('on');}
   let line=$('accLine');if(!line){line=document.createElement('div');line.id='accLine';$('acctTxt').after(line);}
-  line.innerHTML=mem?'<span class="free">Hammer member.</span> Play as much as you like.'
-    :ACC.free_left?'<span class="free">Your free game this week is ready.</span> One 4-end game, free every week.'
-    :`<span class="used">You've played your free game this week.</span> Next free game: ${esc(dayName(ACC.next_free))}. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a>`;
+  const fpw=ACC.free_per_week==null?1:ACC.free_per_week,fw=fpw===1?'One 4-end game, free every week.':fpw+' free 4-end games every week.';
+  line.innerHTML=(ACC.notice?`<div class="notice">${esc(ACC.notice)}</div>`:'')+(ACC.closed?'<span class="used">Hammer is closed for a short break.</span> Try again soon.':mem?'<span class="free">Hammer member.</span> Play as much as you like.'
+    :fpw===0?'<span class="used">Free games are paused right now.</span> <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to play.'
+    :ACC.free_left?`<span class="free">Your free game${fpw>1?'s are':' is'} ready.</span> ${fw}`
+    :`<span class="used">You've played your free game this week.</span> Next free game: ${esc(dayName(ACC.next_free))}. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a>`);
   const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('used');};
 }
 // checks before a game starts; shows the join pop-up when the player can't play
 async function canStart(ends){
   if(!SB)return true;
   if(!ACC)await accLoad();
+  if(ACC&&ACC.closed){say('Hammer is closed for a short break. Try again soon.');return false;}
   if(ACC&&ACC.member)return true;
   if(ends!==4){showPay('eight');return false;}
   try{const {data,error}=await SB.rpc('hammer_start',{device:DEVICE,ends:4});if(error)throw error;
     if(data&&data.ok){await accLoad();return true;}
+    if(data&&data.why==='closed'){say('Hammer is closed for a short break. Try again soon.');await accLoad();return false;}
     showPay(data&&data.why==='members'?'eight':'used');return false;}
   catch(e){return true;} // if the check can't run, don't stop someone from playing
 }
@@ -1036,8 +1053,9 @@ function storeRender(){
         :`<button class="tok" data-char="${c.item}">${fmtT(c.t)} tokens</button><a class="btn cash" href="${cashLink(c.url)}">${c.usd}</a>`}</div></div>`;}).join('');
   }else{
     const g=S.gear||{},owned=S.owned||[];
-    h+=GEAR.filter(x=>x.slot===storeTab).map(x=>{
-      const own=x.free||owned.includes(x.id),on=g[x.slot]===x.id;
+    const PR=S.prices||{};
+    h+=GEAR.filter(x=>x.slot===storeTab&&(x.free||owned.includes(x.id)||!(x.id in PR)||PR[x.id]!=null)).map(x=>{
+      const own=x.free||owned.includes(x.id),on=g[x.slot]===x.id;if(!x.free&&PR[x.id]!=null)x.t=PR[x.id];
       return `<div class="item">${pic(x)}<div class="txt"><b>${esc(x.nm)}</b><span>${esc(x.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Using ✓</button>':`<button class="eq" data-slot="${x.slot}" data-id="${x.id}">Use</button>`)
         :`<button class="tok" data-buy="${x.id}">${fmtT(x.t)} tokens</button><a class="btn cash" href="${cashLink(x.url)}">${x.usd}</a>`}</div></div>`;}).join('');
   }
@@ -1096,6 +1114,7 @@ function celebrate(kind){
 
 // ---------- keep the game through a page refresh ----------
 function snapData(){return G&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
+addEventListener('pagehide',()=>{try{save();}catch(e){}});
 function save(){try{if(window.claude?.hot)window.claude.hot.snapshot(snapData);else localStorage.setItem('hammer-game',JSON.stringify(snapData()));}catch(e){}}
 function boot(d){
   if(d&&d.G){G=d.G;broom=d.broom||broom;shot=d.shot||'draw';turn=d.turn||1;$('start').hidden=true;

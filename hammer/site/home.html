@@ -20,7 +20,7 @@
   var go=function(){location.replace('/play'+q);};
   if(/[?&](paid|bought)=1/.test(q))return go();
   if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return go();
-  if(localStorage.getItem('hammer-auth'))return go();
+  if(/(?:^|; )hp-auth\.n=[1-9]/.test(document.cookie)||localStorage.getItem('hammer-auth')||localStorage.getItem('sb-qczccmwfmpcaupxgbees-auth-token'))return go();
   var g=JSON.parse(localStorage.getItem('hammer-game')||'{}');if(g&&g.G&&g.phase!=='over')return go();
 }catch(e){}})();
 </script>
