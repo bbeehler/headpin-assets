@@ -109,7 +109,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="load" hidden>Loading the curlers...</div>
 <div class="ov" id="start">
 <div class="card">
-<div id="acctBox" class="acct"><div id="acctTxt">Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.</div><div class="row"><button id="acctGo">Sign in</button><button id="leadGo">Leaders</button><button id="storeGo">Store</button></div></div>
+<div id="acctBox" class="acct"><div id="acctTxt">Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.</div><div class="row"><button id="acctGo">Sign in</button><button id="leadGo">Leaders</button><button id="storeGo">Store</button><button id="acctOut" hidden>Sign out</button></div></div>
 <h2>Quick game</h2>
 <p>You're red. Draw your shot, let go in the green, then sweep. Every game has different ice. The computer skip plays yellow.</p>
 <span class="lbl">Ends</span>
@@ -815,6 +815,7 @@ function meName(){return ME&&ME.name?ME.name:USER&&USER.email?USER.email.split('
 function meShow(){
   const who=$('who');
   if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
+  $('acctOut').hidden=!USER;
   if(!USER){who.textContent='Sign in';$('acctTxt').textContent='Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.';$('acctGo').hidden=false;return;}
   const lv=ME?ME.level:1;who.textContent=`${meName()} · Lv ${lv}`;$('acctGo').hidden=true;
   $('acctTxt').innerHTML=ME?`Signed in as <b>${esc(meName())}</b>. Level ${ME.level}, ${ME.xp.toLocaleString()} XP. Record ${ME.wins}–${ME.losses}${ME.rank?`, #${ME.rank} on the leaderboard`:''}.`:`Signed in as <b>${esc(meName())}</b>.`;
@@ -852,7 +853,8 @@ function openMe(){
   $('meov').hidden=false;
 }
 $('meX').onclick=()=>{$('meov').hidden=true;};
-$('signOut').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}$('meov').hidden=true;};
+async function doSignOut(){try{await SB.auth.signOut();}catch(e){}try{localStorage.removeItem('hammer-auth');}catch(e){}USER=null;ME=null;STORE=null;POW={...NOPOW};$('meov').hidden=true;meShow();curlerLocks();accLoad();say('You\'re signed out.');}
+$('signOut').onclick=doSignOut;$('acctOut').onclick=doSignOut;
 async function openLead(){
   $('leadList').innerHTML='<li>Loading...</li>';$('leadov').hidden=false;
   try{const {data,error}=await SB.rpc('hammer_board');if(error)throw error;
