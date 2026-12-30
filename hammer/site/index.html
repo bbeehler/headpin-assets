@@ -18,6 +18,9 @@ h1,h2,.big{font-family:'Barlow Condensed',Inter,sans-serif;letter-spacing:.5px}
 header{display:flex;align-items:center;gap:12px;padding:8px max(12px,env(safe-area-inset-left,0px)) 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{margin:0;font-size:28px;line-height:1}
 header a{color:var(--soft);font-size:13px;margin-left:auto}
+header a.pill{color:#F2C230;border:1.5px solid #F2C230;border-radius:999px;padding:5px 11px;font-weight:800;text-decoration:none;white-space:nowrap}
+header .ib{width:34px;height:34px}header .chip{max-width:130px}
+@media(max-width:430px){header{gap:8px}header h1{font-size:24px}}
 .chip{background:#1d3a5f;border:1px solid var(--line);color:#fff;border-radius:18px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct{background:#13304f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--soft)}
 .acct b{color:#fff}
@@ -33,6 +36,25 @@ header a{color:var(--soft);font-size:13px;margin-left:auto}
 .item .buy{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.item .buy button,.item .buy a{min-height:36px;font-size:13px;padding:6px 10px;white-space:nowrap}
 .item .tok{background:#F2C230;color:#0B2545;border-color:#F2C230}.item a.cash{text-decoration:none;display:inline-flex;align-items:center}.item .eq.on{opacity:.7}
 .celeb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.card.start{gap:14px;max-width:400px;max-height:94vh;overflow:auto}
+.hello{display:flex;gap:12px;align-items:center}.hello>div{flex:1;min-width:0}
+.hello img{width:58px;height:58px;border-radius:14px;object-fit:cover;background:#13304f;border:1px solid var(--line);flex-shrink:0}
+.hello b{display:block;font-family:'Barlow Condensed',Inter,sans-serif;font-size:28px;line-height:1.05}.hello span{color:var(--soft);font-size:14px}
+button.sm{min-height:34px;padding:6px 12px;font-size:13px;flex-shrink:0}
+button.go.big{font-size:24px;min-height:58px;border-radius:14px;font-family:'Barlow Condensed',Inter,sans-serif;letter-spacing:1px;box-shadow:0 8px 22px rgba(200,16,46,.35)}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#13304f;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;font-size:14px;color:var(--soft)}
+#stOpts{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px}
+#stOpts .lbl{display:block;margin-bottom:5px}
+.seg{display:flex;background:#0b2545;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}.seg button{flex:1;border:0;border-radius:9px;min-height:38px;padding:6px 8px}
+#optChar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+#optChar .cur{flex:0 0 78px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border-radius:12px;background:#13304f;border:1px solid var(--line);font-size:11px;line-height:1.15;color:#fff;min-height:0;position:relative}
+#optChar .cur img{width:64px;height:64px;border-radius:9px;object-fit:cover;background:#0b2545}
+#optChar .cur.on{background:#13304f;color:#fff;border-color:#F2C230;box-shadow:0 0 0 2px #F2C230}
+#optChar .cur.lock img{opacity:.4}#optChar .cur .lk{position:absolute;top:26px;font-size:18px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.quick button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:13px;min-height:0}.quick button i{font-style:normal;font-size:20px;line-height:1.2}
+.how{background:#13304f;border:1px solid var(--line);border-radius:12px;padding:4px 12px;font-size:14px;color:var(--soft)}.how b{color:#fff}
+button.link{background:none;border:0;color:var(--soft);text-decoration:underline;min-height:0;padding:4px;align-self:center;font-size:13px}
+#acctBox{background:none;border:0;padding:0;gap:6px}#acctBox:empty{display:none}
 .perks{margin:0;padding-left:20px;color:#fff;display:flex;flex-direction:column;gap:4px}
 a.go.btn{display:block;text-align:center;text-decoration:none;color:#fff;padding:12px;font-size:17px;font-weight:800}
 #payov{z-index:5}
@@ -94,8 +116,8 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <header>
 <h1><a href="/?home=1" id="homeLink" style="color:inherit;text-decoration:none">HAMMER</a></h1>
 <table id="board" aria-label="Scoreboard"></table>
-<a href="https://headpin.ca/#play" id="toHeadpin">🎳 Switch to Headpin</a>
-<button class="chip" id="storeHead">Store</button>
+<a href="https://headpin.ca/#play" id="toHeadpin" class="pill" title="Switch to Headpin. Your Hammer game is saved.">🎳 Headpin</a>
+<button class="chip" id="storeHead" hidden>Store</button>
 <button class="chip" id="who">Sign in</button>
 <button class="ib" id="mus" aria-pressed="true" aria-label="Music is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
 <button class="ib" id="snd" aria-pressed="true" aria-label="Sound is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
@@ -109,19 +131,20 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="pace" hidden><span id="pword">Wait...</span><div id="pbar"><i style="width:65%;background:#3a4f6b"></i><i style="width:20%;background:#3fbf6a"></i><i style="width:13%;background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b></div><div id="plab"><span style="width:65%">Too light</span><span style="width:20%">Perfect</span><span style="width:13%">Heavy</span><span style="width:2%"></span></div><span>Tap anywhere to let go in the green. Hit the white band for a perfect throw.</span></div>
 <div id="load" hidden>Loading the curlers...</div>
 <div class="ov" id="start">
-<div class="card">
-<div id="acctBox" class="acct"><div id="acctTxt">Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.</div><div class="row"><button id="acctGo">Sign in</button><button id="leadGo">Leaders</button><button id="storeGo">Store</button><button id="acctOut" hidden>Sign out</button></div></div>
-<h2>Quick game</h2>
-<p>You're red. Draw your shot, let go in the green, then sweep. Every game has different ice. The computer skip plays yellow.</p>
-<span class="lbl">Ends</span>
-<div class="row" id="optEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div>
-<span class="lbl">Computer skip</span>
-<div class="row" id="optLvl"><button data-v="0">Easy</button><button data-v="1" class="on">Club</button><button data-v="2">Expert</button></div>
-<span class="lbl">Your curler</span>
-<div class="row" id="optChar"><button data-v="canadian_bowler" class="on">Canadian bowler</button><button data-v="canadian_girl">Canadian girl</button><button data-v="grandma">Grandma</button><button data-v="burly">Burly</button></div>
-<span class="lbl">Controls</span>
-<div class="row" id="optMode"><button data-v="swing" class="on">You time the release</button><button data-v="simple">Auto release</button></div>
-<button class="go" id="play">Start the game</button>
+<div class="card start">
+<div class="hello"><img id="stPic" alt="" src=""><div><b id="stHi">Welcome to Hammer</b><span id="stSub">Curling from the Headpin team.</span></div><button id="acctGo" class="sm">Sign in</button></div>
+<div id="acctBox" class="acct"><div id="acctTxt" hidden></div></div>
+<button class="go big" id="play">Play</button>
+<div class="sum"><span id="stSum">4 ends · Club skip · You time the release</span><button id="stEdit" class="sm">Change</button></div>
+<div id="stOpts" hidden>
+<div><span class="lbl">Ends</span><div class="seg" id="optEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div></div>
+<div><span class="lbl">Computer skip</span><div class="seg" id="optLvl"><button data-v="0">Easy</button><button data-v="1" class="on">Club</button><button data-v="2">Expert</button></div></div>
+<div><span class="lbl">Your curler</span><div id="optChar"><button data-v="canadian_bowler" class="on">Canadian bowler</button><button data-v="canadian_girl">Canadian girl</button></div></div>
+<div><span class="lbl">Release</span><div class="seg" id="optMode"><button data-v="swing" class="on">You time it</button><button data-v="simple">Automatic</button></div></div>
+</div>
+<div class="quick"><button id="storeGo"><i>🛒</i>Store</button><button id="leadGo"><i>🏆</i>Leaders</button><button id="howGo"><i>❓</i>How to play</button></div>
+<div id="stHow" class="how" hidden><p><b>1. Call the shot.</b> Tap where your stone should stop, or tap a stone to hit it.</p><p><b>2. Let go in the green.</b> Your curler slides out. Tap when the marker is in the green. White is perfect.</p><p><b>3. Sweep.</b> Hold the sweep button to carry the stone farther and straighter. Every game has different ice.</p></div>
+<button id="acctOut" class="link" hidden>Sign out</button>
 </div>
 </div>
 <div class="ov" id="signov" hidden>
@@ -186,7 +209,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 </div>
 </div>
 <div id="panel">
-<div id="msg">Set up a game to start.</div>
+<div id="msg"></div>
 <p id="note3d" class="lbl" style="margin:0" hidden></p>
 <div id="aim" hidden>
 <div id="wtRow"><button id="wminus" aria-label="Less weight">−</button>
@@ -827,10 +850,11 @@ async function meLoad(){
 function meName(){return ME&&ME.name?ME.name:USER&&USER.email?USER.email.split('@')[0]:'You';}
 function meShow(){
   const who=$('who');
-  if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
+  if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('acctTxt').hidden=false;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
   $('acctOut').hidden=!USER;
-  if(!USER){who.textContent='Sign in';$('acctTxt').textContent='Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.';$('acctGo').hidden=false;return;}
+  if(!USER){who.textContent='Sign in';$('acctTxt').textContent='';$('acctGo').hidden=false;$('stHi').textContent='Welcome to Hammer';$('stSub').textContent='Your Headpin account works here. Sign in to save XP.';return;}
   const lv=ME?ME.level:1;who.textContent=`${meName()} · Lv ${lv}`;$('acctGo').hidden=true;
+  $('stHi').textContent='Hi, '+meName();$('stSub').textContent=ME?`Level ${ME.level} · ${ME.xp.toLocaleString()} XP · ${ME.wins}–${ME.losses}${ME.rank?` · #${ME.rank}`:''}`:'Ready to curl?';
   $('acctTxt').innerHTML=ME?`Signed in as <b>${esc(meName())}</b>. Level ${ME.level}, ${ME.xp.toLocaleString()} XP. Record ${ME.wins}–${ME.losses}${ME.rank?`, #${ME.rank} on the leaderboard`:''}.`:`Signed in as <b>${esc(meName())}</b>.`;
 }
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1024,8 +1048,9 @@ function ownsCurler(c){return c.free||!!(STORE&&STORE.curlers&&STORE.curlers.inc
 // only the free curlers and the ones you own can be picked
 function curlerLocks(){
   const row=$('optChar');if(!row)return;
-  row.innerHTML=CURLERS.map(c=>`<button data-v="${c.model}" class="${c.model===char?'on':''}${ownsCurler(c)?'':' lock'}">${esc(c.nm)}${ownsCurler(c)?'':' 🔒'}</button>`).join('');
+  row.innerHTML=CURLERS.map(c=>`<button data-v="${c.model}" class="cur${c.model===char?' on':''}${ownsCurler(c)?'':' lock'}"><img src="${PICBASE}cur_${c.model}.jpg" alt="" loading="lazy">${esc(c.nm)}${ownsCurler(c)?'':'<span class="lk">🔒</span>'}</button>`).join('');
   if(!CURLERS.some(c=>c.model===char&&ownsCurler(c))){char='canadian_bowler';row.querySelector('[data-v="canadian_bowler"]').classList.add('on');}
+  stShow();
 }
 $('optChar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CURLERS.find(x=>x.model===b.dataset.v);
   if(c&&!ownsCurler(c)){e.stopPropagation();if(e.isTrusted)openStore('curlers');}else if(c){char=c.model;}},true);
@@ -1111,6 +1136,17 @@ function celebrate(kind){
       if(kind==='hcel_confetti'){x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillRect(-p.sz/2,-p.sz,p.sz,p.sz*2);x.restore();}else{x.beginPath();x.arc(p.x,p.y,p.sz*0.6,0,7);x.fill();}}
     if(P.some(p=>p.l>0))requestAnimationFrame(tick);else c.remove();})(t0);
 }
+
+// ---------- the start screen: one big Play button, today's settings in a line, everything else tucked away ----------
+function stShow(){
+  try{const lv={0:'Easy skip',1:'Club skip',2:'Expert skip'}[val('optLvl')],md=val('optMode')==='simple'?'Automatic release':'You time the release';
+    const c=CURLERS.find(x=>x.model===char)||CURLERS[0];
+    $('stSum').textContent=`${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
+}
+$('stEdit').onclick=()=>{const o=$('stOpts');o.hidden=!o.hidden;$('stEdit').textContent=o.hidden?'Change':'Done';};
+$('howGo').onclick=()=>{$('stHow').hidden=!$('stHow').hidden;};
+$('stOpts').addEventListener('click',()=>setTimeout(stShow,0));
+stShow();
 
 // ---------- keep the game through a page refresh ----------
 function snapData(){return G&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
