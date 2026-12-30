@@ -1614,7 +1614,7 @@ $('quitov').addEventListener('click',e=>{if(e.target.id==='quitov')$('quitov').h
 // ---------- leaving practice: join from the middle of it, or go straight to a real game once you're a member ----------
 function pjShow(){
   const b=$('pracJoin');if(!b)return;
-  const on=!!(G&&G.practice&&phase!=='menu'&&$('start').hidden);
+  const on=!!(G&&G.practice&&phase!=='menu'&&$('start').hidden&&!['set','swing','slide','aislide','run'].includes(phase)); // out of the way while you throw and sweep
   b.hidden=!on;if(!on)return;
   const mem=ACC&&ACC.member;
   b.textContent=mem?'▶ Play a real game':'⭐ Join to play real games';
