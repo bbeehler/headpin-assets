@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2545">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hammer">
 <title>Hammer curling</title>
 <meta name="claude:search" content="Hammer is a playable curling game prototype. You tap the ice where your stone should finish, set the weight with a labelled meter from guard to peel, pick the turn, and the skip's broom shows where to aim. Then your 3D Headpin curler slides out and you tap to let go while the pace bar is green, and an overhead camera follows the stone while you hold to sweep. Ice changes speed and curl every game; red and yellow stones in a navy housing against a computer skip.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -88,7 +91,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 </head>
 <body>
 <header>
-<h1>HAMMER</h1>
+<h1><a href="/?home=1" id="homeLink" style="color:inherit;text-decoration:none">HAMMER</a></h1>
 <table id="board" aria-label="Scoreboard"></table>
 <a href="https://headpin.ca">Switch to Headpin</a>
 <button class="chip" id="storeHead">Store</button>
@@ -210,6 +213,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="stam"><i id="stamI"></i></div>
 </div>
 </div>
+<script>if(/(^|\.)headpin\.ca$/.test(location.hostname)){document.write('<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/icon-192.png">');if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 <script>window.HASSET=/(^|\.)headpin\.ca$/.test(location.hostname)?'https://cdn.jsdelivr.net/gh/bbeehler/headpin-assets@4c4d99de2b719cb641c4cb810c59537519b741a8/hammer/':'';</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hammer: curling the way Canada plays it</title>
+<meta name="description" content="Hammer is a 3D curling game from the makers of Headpin. Draw, sweep and score against the computer skip. Play one free game every week.">
+<meta name="theme-color" content="#0B2545">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<meta property="og:title" content="Hammer: curling the way Canada plays it">
+<meta property="og:description" content="Draw, sweep and score. One free game every week.">
+<meta property="og:image" content="https://hammer.headpin.ca/hero.jpg">
+<script>
+// Players who already play skip this page and go straight to the game:
+// back from Stripe, opened from the home-screen icon, signed in, or in the middle of a game. Add ?home=1 to see this page anyway.
+(function(){try{
+  var q=location.search;if(/[?&]home=1/.test(q))return;
+  var go=function(){location.replace('/play'+q);};
+  if(/[?&](paid|bought)=1/.test(q))return go();
+  if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return go();
+  if(localStorage.getItem('hammer-auth'))return go();
+  var g=JSON.parse(localStorage.getItem('hammer-game')||'{}');if(g&&g.G&&g.phase!=='over')return go();
+}catch(e){}})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0B2545;--panel:#12305A;--line:#2C4B74;--ink:#FFFFFF;--soft:#B9CCE0;--red:#C8102E;--yel:#F2C230;--blue:#1F6FB2}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--navy);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3,.num{font-family:'Barlow Condensed',Inter,sans-serif;letter-spacing:.4px;margin:0}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;max-width:1120px;margin:0 auto}
+header .logo{display:flex;align-items:center;gap:10px;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:800;text-decoration:none}
+header .logo img{width:36px;height:36px;border-radius:9px}
+header nav{margin-left:auto;display:flex;gap:18px;align-items:center;font-size:14px;color:var(--soft)}
+header nav a{text-decoration:none}header nav a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:14px 22px;font-weight:700;font-size:17px;text-decoration:none;border:1px solid var(--line);background:transparent;color:#fff;cursor:pointer;font-family:inherit}
+.btn.red{background:var(--red);border-color:var(--red);box-shadow:0 8px 24px rgba(200,16,46,.35)}
+.btn.red:hover{filter:brightness(1.08)}
+.btn.small{padding:9px 14px;font-size:14px}
+.hero{position:relative;padding:28px 0 40px}
+.hero .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(46px,7vw,84px);line-height:.95;font-weight:800}
+.hero h1 span{color:var(--yel)}
+.hero p.lead{font-size:19px;color:var(--soft);margin:18px 0 24px;max-width:520px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hero .free{margin-top:14px;font-size:14px;color:var(--soft)}.hero .free b{color:#3fbf6a}
+.shot{border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 60px rgba(0,0,0,.45);transform:rotate(1.2deg)}
+.shot img{display:block;width:100%;height:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 48px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.stat .num{font-size:40px;font-weight:800;line-height:1}
+.stat span{color:var(--soft);font-size:14px}
+.newbie{grid-column:1/-1;text-align:center;color:var(--soft);padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.newbie b{color:var(--yel)}
+section{margin:0 0 56px}
+section h2{font-size:40px;font-weight:800;margin-bottom:6px}
+section p.sub{color:var(--soft);margin:0 0 22px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);font-weight:800;margin-bottom:10px}
+.step h3{font-size:26px;margin-bottom:4px}
+.step p{margin:0;color:var(--soft);font-size:15px}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{font-size:30px;margin-bottom:4px}
+ol.lead{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:r}
+ol.lead li{display:flex;align-items:center;gap:12px;background:#0f2a4d;border-radius:10px;padding:9px 12px;counter-increment:r}
+ol.lead li::before{content:counter(r);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#24456f;flex-shrink:0}
+ol.lead li:nth-child(1)::before{background:var(--yel);color:var(--navy)}
+ol.lead li:nth-child(2)::before{background:#c9d4df;color:var(--navy)}
+ol.lead li:nth-child(3)::before{background:#c98a4b;color:var(--navy)}
+ol.lead li b{flex:1}ol.lead li span{color:var(--soft);font-size:14px}
+.price{display:flex;gap:12px;margin:14px 0}
+.price>div{flex:1;background:#0f2a4d;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.price .num{font-size:44px;font-weight:800;line-height:1}
+.price small{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+.price>div.hp{border-color:var(--yel)}
+ul.perks{margin:0 0 16px;padding-left:20px;color:#fff}
+.gear{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.gear figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gear img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#13304f}
+.gear figcaption{padding:8px 10px;font-size:13px}.gear figcaption b{display:block;font-size:14px}.gear figcaption span{color:var(--yel)}
+.hp-band{display:flex;align-items:center;gap:20px;background:linear-gradient(120deg,#12305A,#1d3f70);border:1px solid var(--line);border-radius:18px;padding:24px}
+.hp-band h3{font-size:32px}.hp-band p{margin:4px 0 0;color:var(--soft)}
+.hp-band .btn{margin-left:auto;flex-shrink:0}
+footer{border-top:1px solid var(--line);padding:24px 20px 40px;color:var(--soft);font-size:13px;text-align:center}
+footer a{margin:0 8px}
+/* add to home screen */
+.sheet{position:fixed;inset:0;background:rgba(5,15,30,.72);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet[hidden]{display:none}
+.sheet .box{background:var(--navy);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:24px 22px calc(24px + env(safe-area-inset-bottom));max-width:520px;width:100%}
+.sheet h3{font-size:32px;margin-bottom:6px}
+.sheet ol{padding-left:22px;margin:12px 0 18px}.sheet li{margin:8px 0}
+.sheet .ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#24456f;vertical-align:middle;margin:0 2px}
+.sheet .later{display:block;text-align:center;margin-top:12px;color:var(--soft);font-size:14px}
+@media (max-width:860px){
+  .hero .grid,.two{grid-template-columns:1fr}
+  .shot{transform:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:1fr}
+  .gear{grid-template-columns:repeat(3,1fr)}
+  .hp-band{flex-direction:column;align-items:flex-start}.hp-band .btn{margin-left:0}
+  header nav a.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="/?home=1"><img src="/icon-192.png" alt="">HAMMER</a>
+<nav><a class="hide-sm" href="#how">How it plays</a><a class="hide-sm" href="#leaders">Leaders</a><a class="hide-sm" href="#members">Membership</a><a href="https://headpin.ca">Headpin</a><a class="btn small red play" href="/play">Play</a></nav>
+</header>
+
+<div class="wrap">
+<div class="hero">
+<div class="grid">
+<div>
+<h1>Curling the way <span>Canada</span> plays it.</h1>
+<p class="lead">Read the ice, call your shot, time your release and sweep it home. Real Curling Canada rules, 3D curlers, and a computer skip that won't give you an inch.</p>
+<div class="ctas"><a class="btn red play" href="/play">Play free</a><a class="btn" href="#how">See how it plays</a></div>
+<p class="free"><b>One free 4-end game every week.</b> No sign-up needed to try it.</p>
+</div>
+<div class="shot"><img src="/hero.jpg" alt="A curler in the hack, ready to throw, in a full arena" width="1200" height="672"></div>
+</div>
+</div>
+
+<div class="stats" id="stats" aria-live="polite"></div>
+
+<section id="how">
+<h2>How it plays</h2>
+<p class="sub">Easy to start. Hard to master. Every game has different ice.</p>
+<div class="steps">
+<div class="step"><div class="n">1</div><h3>Call the shot</h3><p>Tap where the stone should stop, or tap a stone to take it out. Your skip's broom shows where to aim.</p></div>
+<div class="step"><div class="n">2</div><h3>Let go in the green</h3><p>Your curler slides out of the hack. Tap in the green to release. Hit the white band and it's right on the call.</p></div>
+<div class="step"><div class="n">3</div><h3>Sweep it home</h3><p>Hold to sweep. It carries the stone farther and keeps it straighter. Listen to your skip: "Hard!" means hard.</p></div>
+</div>
+</section>
+
+<section>
+<div class="two">
+<div class="card" id="leaders">
+<h3>Hammer leaders</h3>
+<p class="sub" style="margin:0">Ranked by XP. Every game counts, and wins against harder skips count more.</p>
+<ol class="lead" id="board"><li><b>Loading...</b></li></ol>
+</div>
+<div class="card" id="members">
+<h3>Hammer membership</h3>
+<p class="sub" style="margin:0">Try it free every week. Join to play as much as you like.</p>
+<div class="price"><div><div class="num">$2.99</div><small>a month</small></div><div class="hp"><div class="num">$2</div><small>a month for Headpin members</small></div></div>
+<ul class="perks"><li>Play every end, every day</li><li>Full 8-end games</li><li>XP and the leaderboard on every game</li><li>One account for Hammer and Headpin</li></ul>
+<a class="btn red play" href="/play">Play your free game</a>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Gear with powers</h2>
+<p class="sub">Brooms sweep harder, sliders widen the green, jackets steady your line. Your HeadPin Tokens work here too.</p>
+<div class="gear" id="gear"></div>
+</section>
+
+<section>
+<div class="hp-band">
+<div><h3>Also from us: Headpin five-pin bowling</h3><p>Same account, same tokens, same curlers. Bowl a game, then come back and throw some rocks.</p></div>
+<a class="btn" href="https://headpin.ca">Play Headpin</a>
+</div>
+</section>
+</div>
+
+<footer>Hammer is made in Ottawa by the Headpin team. <a href="https://headpin.ca/privacy">Privacy</a><a href="https://headpin.ca/terms">Terms</a><a href="https://headpin.ca">Headpin</a></footer>
+
+<div class="sheet" id="sheet" hidden>
+<div class="box">
+<h3>Put Hammer on your home screen</h3>
+<p style="margin:0;color:var(--soft)">It opens full screen like an app, keeps you signed in, and is one tap away.</p>
+<div id="steps"></div>
+<a class="later" href="/play">Not now, play in the browser</a>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-CA');
+let SB=null;try{SB=window.supabase.createClient('https://qczccmwfmpcaupxgbees.supabase.co','sb_publishable_fcm54zYEZ1BrYoBGfckHxQ_FnWInfTf',{auth:{persistSession:false}});}catch(e){}
+// live numbers; while Hammer is brand new it says so instead of showing tiny counts
+async function stats(){
+  const el=$('stats');
+  try{const {data,error}=await SB.rpc('hammer_site_stats');if(error)throw error;
+    if((data.games||0)<25){el.innerHTML='<div class="newbie"><b>Hammer is brand new.</b> Play now and be one of the first names on the leaderboard.</div>';return;}
+    el.innerHTML=[[data.games,'games played'],[data.players,'curlers on the board'],[data.ends,'ends played'],[data.points,'points scored']]
+      .map(([n,l])=>`<div class="stat"><div class="num">${fmt(n)}</div><span>${l}</span></div>`).join('');
+  }catch(e){el.innerHTML='';}
+}
+async function board(){
+  try{const {data,error}=await SB.rpc('hammer_board');if(error)throw error;
+    $('board').innerHTML=data.length?data.slice(0,10).map(r=>`<li><b>${esc(r.name)}${r.city?` <span>(${esc(r.city)})</span>`:''}</b><span>Level ${r.level} · ${fmt(r.xp)} XP</span></li>`).join('')
+      :'<li><b>No games yet.</b><span>Be the first on the board.</span></li>';
+  }catch(e){$('board').innerHTML='<li><b>The leaderboard will be back in a moment.</b></li>';}
+}
+const BASE='https://cdn.jsdelivr.net/gh/bbeehler/headpin-assets@ee9deb0c8405617de2c762286a385e545609b988/hammer/store/';
+$('gear').innerHTML=[['broom_5','Gold broom','Sweeps 40% better'],['jacket_4','National jacket','50% steadier line'],['broom_4','Carbon broom','Sweeps 30% better'],
+  ['jacket_3','Provincial jacket','35% steadier line'],['cur_grandma','Grandma','Curler'],['cur_burly','Lumberjack','Curler']]
+  .map(([f,n,d])=>`<figure><img src="${BASE}${f}.jpg" alt="${n}" loading="lazy"><figcaption><b>${n}</b><span>${d}</span></figcaption></figure>`).join('');
+if(SB){stats();board();}
+// phones and tablets: Play walks people through adding Hammer to the home screen until they have
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
+const mobile=ios||android||(matchMedia('(pointer:coarse)').matches&&innerWidth<1024);
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;});
+addEventListener('appinstalled',()=>{$('steps').innerHTML='<p><b>Done!</b> Open Hammer from your home screen to play.</p>';});
+function showSteps(){
+  let h;
+  if(ios)h='<ol><li>Tap the Share button <span class="ic">⬆︎</span> at the bottom (or top) of your browser.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>Hammer</b> from your home screen.</li></ol>';
+  else if(deferred)h='<p style="margin:16px 0"><button class="btn red" id="inst" style="width:100%">Add Hammer to my home screen</button></p>';
+  else if(android)h='<ol><li>Tap the menu <span class="ic">⋮</span> at the top right of your browser.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Open <b>Hammer</b> from your home screen.</li></ol>';
+  else h='<ol><li>Open your browser\'s menu.</li><li>Choose <b>Add to Home Screen</b> or <b>Install</b>.</li><li>Open <b>Hammer</b> from your home screen.</li></ol>';
+  $('steps').innerHTML=h;$('sheet').hidden=false;
+  const b=$('inst');if(b)b.onclick=async()=>{deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r.outcome==='accepted')$('steps').innerHTML='<p><b>Done!</b> Open Hammer from your home screen to play.</p>';};
+}
+document.querySelectorAll('a.play').forEach(a=>a.addEventListener('click',e=>{if(!mobile)return;e.preventDefault();showSteps();}));
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
