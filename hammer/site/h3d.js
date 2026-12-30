@@ -382,5 +382,22 @@ function frame(st){
   renderer.render(scene,camera);
 }
 function reset(){camInit=false;}
-window.H3D={init,load,frame,reset,setLook};
+// store pictures: renders one curler, jacket close-up or broom on a plain background and returns a PNG data URL
+let thumbScene=null,thumbCam=null;
+function thumb(o){
+  if(!ok)return null;const m=(teams[o.team||0]||[])[0];if(!m)return null;
+  if(!thumbScene){thumbScene=new THREE.Scene();thumbScene.background=new THREE.Color(0x13304f);
+    thumbScene.add(new THREE.HemisphereLight(0xffffff,0x5a7090,2.2));const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(2,4,5);thumbScene.add(d);
+    thumbCam=new THREE.PerspectiveCamera(32,1,0.05,50);}
+  const S=o.size||256,pr=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(S,S,false);thumbCam.aspect=1;thumbCam.updateProjectionMatrix();
+  const g=m.R.group,par=g.parent,bp=m.b.g.parent,hp=m.b.head.parent,vis=[g.visible,m.b.g.visible,m.b.head.visible];
+  applyPose(m.R,'stand','stand',0);g.position.set(0,0,0);g.rotation.y=o.what==='jacket'?Math.PI+0.5:0.45;g.visible=true;g.updateMatrixWorld(true);
+  if(o.what==='broom'){thumbScene.add(m.b.g,m.b.head);pole(m.b,new THREE.Vector3(-0.32,1.15,0),0.3,0.05);thumbCam.position.set(0.1,0.6,2.15);thumbCam.lookAt(0,0.56,0);}
+  else{thumbScene.add(g);if(o.what==='jacket'){thumbCam.position.set(0,1.28,1.25);thumbCam.lookAt(0,1.2,0);}else{thumbCam.position.set(0,0.95,3.15);thumbCam.lookAt(0,0.88,0);}}
+  renderer.render(thumbScene,thumbCam);const url=renderer.domElement.toDataURL('image/png');
+  if(par)par.add(g);if(bp)bp.add(m.b.g);if(hp)hp.add(m.b.head);[g.visible,m.b.g.visible,m.b.head.visible]=vis;
+  renderer.setPixelRatio(pr);renderer.setSize(1,1,false);
+  return url;
+}
+window.H3D={init,load,frame,reset,setLook,thumb};
 window.dispatchEvent(new Event('h3d'));

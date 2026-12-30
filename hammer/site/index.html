@@ -25,8 +25,9 @@ header a{color:var(--soft);font-size:13px;margin-left:auto}
 #storeList{overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:52vh}
 .tabs{flex-wrap:wrap;gap:6px}.tabs button{min-height:34px;padding:6px 10px;font-size:13px}.tabs button.on{background:#fff;color:var(--navy)}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#13304f}
+.item .pic{width:64px;height:64px;border-radius:10px;flex-shrink:0;background:#13304f;object-fit:cover}.item .txt{flex:1;min-width:0}
 .item b{display:block}.item span{color:var(--soft);font-size:13px}
-.item .buy{display:flex;gap:6px;flex-shrink:0}.item .buy button,.item .buy a{min-height:36px;font-size:13px;padding:6px 10px;white-space:nowrap}
+.item .buy{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.item .buy button,.item .buy a{min-height:36px;font-size:13px;padding:6px 10px;white-space:nowrap}
 .item .tok{background:#F2C230;color:#0B2545;border-color:#F2C230}.item a.cash{text-decoration:none;display:inline-flex;align-items:center}.item .eq.on{opacity:.7}
 .celeb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .perks{margin:0;padding-left:20px;color:#fff;display:flex;flex-direction:column;gap:4px}
@@ -969,6 +970,20 @@ const CURLERS=[
 const TOKENPACKS=[{amt:'25,000 tokens',usd:'$2.99',url:'https://buy.stripe.com/eVq3cofbZbvle3M0ox4AU0E'},{amt:'50,000 tokens',usd:'$5',url:'https://buy.stripe.com/00weV60h51UL9Nw5IR4AU0F'},
   {amt:'120,000 tokens',usd:'$10',url:'https://buy.stripe.com/14AaEQ4xlbvl1h00ox4AU0G'},{amt:'300,000 tokens',usd:'$20',url:'https://buy.stripe.com/28E7sEfbZarhe3M1sB4AU0H'}];
 const NOPOW={sweep:0,tire:0,window:0,steady:0,cel:'hcel_none'};
+// pictures: jackets, brooms and curlers are rendered from the game's own 3D gear; sliders, celebrations and tokens are drawn here
+const PICBASE=window.HASSET?'https://cdn.jsdelivr.net/gh/bbeehler/headpin-assets@ee9deb0c8405617de2c762286a385e545609b988/hammer/store/':'store/';
+const SLIDERC={slider_1:['#9aa7b4','#6b7785'],slider_2:['#5DB2F0','#2f7fbf'],slider_3:['#16191d','#e9eef3'],slider_4:['#D4AF37','#8a6d16']};
+function pic(x){
+  if(/^(broom|jacket)_/.test(x.id))return `<img class="pic" src="${PICBASE}${x.id}.jpg" alt="" loading="lazy">`;
+  if(x.model)return `<img class="pic" src="${PICBASE}cur_${x.model}.jpg" alt="" loading="lazy">`;
+  let g='';
+  if(x.slot==='slider'){const c=SLIDERC[x.id]||SLIDERC.slider_1;g=`<path d="M20 14c10-6 24-6 30 4s4 30-2 38-26 10-32 0-6-36 4-42z" fill="#2a3340"/><path d="M22 18c9-5 20-5 25 3s3 26-2 33-22 8-27 0-5-31 4-36z" fill="${c[0]}" stroke="${c[1]}" stroke-width="2"/>`+(x.id==='slider_4'?'<path d="M30 24l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" fill="#fff8d6"/>':'');}
+  else if(x.slot==='cel'){if(x.id==='hcel_confetti'){const cs=['#C8102E','#F2C230','#fff','#5DB2F0','#3fbf6a'];for(let i=0;i<22;i++){const a=i*2.4,r=6+i*1.2;g+=`<rect x="${32+Math.cos(a)*r}" y="${34+Math.sin(a)*r}" width="4" height="8" rx="1" fill="${cs[i%5]}" transform="rotate(${i*37} ${34+Math.cos(a)*r} ${38+Math.sin(a)*r})"/>`;}}
+    else if(x.id==='hcel_fireworks'){[[24,24,'#F2C230'],[44,30,'#C8102E'],[30,46,'#5DB2F0']].forEach(([cx,cy,c])=>{for(let i=0;i<10;i++){const a=i*Math.PI/5;g+=`<line x1="${cx+Math.cos(a)*3}" y1="${cy+Math.sin(a)*3}" x2="${cx+Math.cos(a)*11}" y2="${cy+Math.sin(a)*11}" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;}});}
+    else g='<circle cx="34" cy="34" r="16" fill="none" stroke="#6b7785" stroke-width="3"/><line x1="23" y1="45" x2="45" y2="23" stroke="#6b7785" stroke-width="3"/>';}
+  else if(x.amt){const n=Math.min(5,1+TOKENPACKS.indexOf(x));for(let i=0;i<n;i++)g+=`<ellipse cx="34" cy="${50-i*7}" rx="18" ry="6" fill="#F2C230" stroke="#a07a12" stroke-width="1.5"/>`;g+=`<text x="34" y="${53-(n-1)*7}" text-anchor="middle" font-size="7" font-weight="800" fill="#7a5a08">H</text>`;}
+  return `<svg class="pic" viewBox="0 0 68 68" aria-hidden="true">${g}</svg>`;
+}
 let STORE=null,POW={...NOPOW},storeTab='broom',buyArm=null,storeAfterSignIn=false;
 const fmtT=n=>Number(n||0).toLocaleString('en-CA');
 async function storeLoad(){
@@ -1007,17 +1022,17 @@ function storeRender(){
   $('storeBal').textContent=guest?'':`Your tokens: ${fmtT(S.balance)}`;
   let h=guest?'<div class="item"><div><b>Sign in to shop</b><span>Use your Headpin account. Your HeadPin Tokens work here too.</span></div><div class="buy"><button class="tok" data-signin="1">Sign in</button></div></div>':'';
   if(storeTab==='tokens'){
-    h+='<p class="lbl">HeadPin Tokens work in Hammer and Headpin.</p>'+TOKENPACKS.map(p=>`<div class="item"><div><b>${p.amt}</b></div><div class="buy"><a class="btn cash" href="${cashLink(p.url)}">${p.usd}</a></div></div>`).join('');
+    h+='<p class="lbl">HeadPin Tokens work in Hammer and Headpin.</p>'+TOKENPACKS.map(p=>`<div class="item">${pic(p)}<div class="txt"><b>${p.amt}</b></div><div class="buy"><a class="btn cash" href="${cashLink(p.url)}">${p.usd}</a></div></div>`).join('');
   }else if(storeTab==='curlers'){
     h+='<p class="lbl">Curlers are your Headpin bowlers. Buy one here or in Headpin and it\'s yours in both games.</p>'+CURLERS.map(c=>{
       const own=ownsCurler(c),on=char===c.model;
-      return `<div class="item"><div><b>${esc(c.nm)}</b><span>${c.free?'Free for everyone.':esc(c.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Playing ✓</button>':`<button class="eq" data-curler="${c.model}">Play as</button>`)
+      return `<div class="item">${pic(c)}<div class="txt"><b>${esc(c.nm)}</b><span>${c.free?'Free for everyone.':esc(c.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Playing ✓</button>':`<button class="eq" data-curler="${c.model}">Play as</button>`)
         :`<button class="tok" data-char="${c.item}">${fmtT(c.t)} tokens</button><a class="btn cash" href="${cashLink(c.url)}">${c.usd}</a>`}</div></div>`;}).join('');
   }else{
     const g=S.gear||{},owned=S.owned||[];
     h+=GEAR.filter(x=>x.slot===storeTab).map(x=>{
       const own=x.free||owned.includes(x.id),on=g[x.slot]===x.id;
-      return `<div class="item"><div><b>${esc(x.nm)}</b><span>${esc(x.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Using ✓</button>':`<button class="eq" data-slot="${x.slot}" data-id="${x.id}">Use</button>`)
+      return `<div class="item">${pic(x)}<div class="txt"><b>${esc(x.nm)}</b><span>${esc(x.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Using ✓</button>':`<button class="eq" data-slot="${x.slot}" data-id="${x.id}">Use</button>`)
         :`<button class="tok" data-buy="${x.id}">${fmtT(x.t)} tokens</button><a class="btn cash" href="${cashLink(x.url)}">${x.usd}</a>`}</div></div>`;}).join('');
   }
   $('storeList').innerHTML=h;
