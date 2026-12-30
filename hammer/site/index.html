@@ -88,6 +88,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pword{font-family:'Barlow Condensed',Inter,sans-serif;font-size:34px;line-height:1}
 #plab{display:flex;font-size:12px;font-weight:600}#plab span{text-align:center;overflow:hidden;white-space:nowrap}
 #icel{position:absolute;left:8px;top:8px;font-size:12px;font-weight:600;background:rgba(11,37,69,.82);border-radius:8px;padding:4px 8px;pointer-events:none}#icel:empty{display:none}
+#pracJoin{position:absolute;left:50%;top:42px;transform:translateX(-50%);z-index:3;background:#F2C230;color:#0B2545;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap}
 #zoom{position:absolute;right:8px;top:8px;min-height:36px;font-size:13px;background:rgba(11,37,69,.88)}
 #pwl{font-size:11px!important}
 #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;background:rgba(11,37,69,.6)}
@@ -132,6 +133,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="sg" hidden></div>
 <div id="rkBadge" hidden></div>
 <span id="icel"></span>
+<button id="pracJoin" hidden>⭐ Join to play real games</button>
 <button id="zoom" hidden>Show guards</button>
 <div id="pace" hidden><span id="pword">Wait...</span><div id="pbar"><i style="width:65%;background:#3a4f6b"></i><i style="width:20%;background:#3fbf6a"></i><i style="width:13%;background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b></div><div id="plab"><span style="width:65%">Too light</span><span style="width:20%">Perfect</span><span style="width:13%">Heavy</span><span style="width:2%"></span></div><span>Tap anywhere to let go in the green. Hit the white band for a perfect throw.</span></div>
 <div id="load" hidden>Loading the curlers...</div>
@@ -619,6 +621,7 @@ async function loadCast(){
 // ---------- UI ----------
 function say(t){$('msg').textContent=t;}
 function showUI(){
+  pjShow();
   const me=G&&thrower()===RED;
   $('aim').hidden=!(phase==='aim'&&me);
   $('swingBox').hidden=true;
@@ -634,7 +637,7 @@ function rockPark(){
     const inPlay=G.stones.filter(s=>s.in&&s.team===t).length;
     return{left:8-th-cur,out:Math.max(0,th+gone-inPlay)};});
 }
-function drawBoard(){
+function drawBoard(){pjShow();
   const b=$('board');if(!G){b.innerHTML='';return;}
   const n=Math.max(G.ends,G.scores[0].length);
   let h='<tr><td class="t"></td><td class="rk">Rocks</td>'+Array.from({length:n},(_,i)=>`<td>${i+1}</td>`).join('')+'<td>T</td></tr>';
@@ -958,7 +961,7 @@ async function saveGame(){
     await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
   catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
 }
-if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad().then(()=>{gearLook();if(USER&&storeAfterSignIn){storeAfterSignIn=false;openStore();}});setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member)return;showPay('join');}},0);});}
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad().then(()=>{gearLook();if(USER&&storeAfterSignIn){storeAfterSignIn=false;openStore();}});setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member){if(G&&G.practice){say('You\'re a Hammer member. Tap Play a real game when you\'re ready.');}return;}showPay('join');}},0);});}
 meShow();
 
 // ---------- membership: one free 4-end game a week, then Hammer membership ----------
@@ -983,7 +986,7 @@ function accShow(){
   line.innerHTML=(ACC.notice?`<div class="notice">${esc(ACC.notice)}</div>`:'')+(ACC.closed?'<span class="used">Hammer is closed for a short break.</span> Try again soon.':mem?'<span class="free">Hammer member.</span> Play as much as you like.'
     :`<span class="free">Free practice, any time.</span> 4 ends on your own to get the feel. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to play real games.`);
   const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('join');};
-  $('play').textContent=mem?'Game vs computer':'Practice';stShow();if(mem)rkState();else $('rankGo').hidden=true;
+  $('play').textContent=mem?'Game vs computer':'Practice';stShow();pjShow();if(mem)rkState();else $('rankGo').hidden=true;
 }
 // before a game: members play a real game against the computer; everyone else gets free practice (4 ends, no opponent)
 async function canStart(ends){
@@ -1018,7 +1021,8 @@ function showPay(why){
   $('payNext').textContent=ACC&&!ACC.member?'You can keep practising for free any time.':'';
   $('payov').hidden=false;
 }
-$('payX').onclick=()=>{$('payov').hidden=true;};
+let PJ_AFTER=false;
+$('payX').onclick=()=>{$('payov').hidden=true;if(PJ_AFTER){PJ_AFTER=false;leavePractice();}};
 $('payov').addEventListener('click',e=>{if(e.target.id==='payov')$('payov').hidden=true;});
 $('optEnds').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v==='8'&&ACC&&!ACC.member){e.stopPropagation();showPay('eight');}},true);
 // back from Stripe: wait for the payment to land, then welcome them
@@ -1028,7 +1032,7 @@ async function paidReturn(){
   $('payT').textContent='Thanks!';$('payP').textContent='Setting up your Hammer membership...';$('payNote').textContent='';$('payNext').textContent='';
   $('payov').querySelector('.perks').hidden=true;$('payGo').hidden=true;$('payX').textContent='Close';$('payov').hidden=false;
   for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,3000));await accLoad();if(ACC&&ACC.member)break;}
-  if(ACC&&ACC.member){$('payT').textContent='You\'re a Hammer member!';$('payP').textContent='Play every end, every day. Pick 8 ends for a full game.';$('payX').textContent='Let\'s play';}
+  if(ACC&&ACC.member){$('payT').textContent='You\'re a Hammer member!';$('payP').textContent='Play every end, every day. Pick 8 ends for a full game.';$('payX').textContent='Let\'s play';if(G&&G.practice)PJ_AFTER=true;}
   else{$('payP').textContent='Your payment is still going through. Check back in a minute. If you were charged and it doesn\'t show up, contact Headpin and we\'ll fix it.';}
 }
 paidReturn();
@@ -1287,6 +1291,28 @@ async function rkResume(g){
 }
 stage.addEventListener('pointerdown',()=>{if(RK.retry&&G&&G.ranked){RK.retry=false;rkSend();}});
 
+// ---------- leaving practice: join from the middle of it, or go straight to a real game once you're a member ----------
+function pjShow(){
+  const b=$('pracJoin');if(!b)return;
+  const on=!!(G&&G.practice&&phase!=='menu'&&$('start').hidden);
+  b.hidden=!on;if(!on)return;
+  const mem=ACC&&ACC.member;
+  b.textContent=mem?'▶ Play a real game':'⭐ Join to play real games';
+}
+function leavePractice(){
+  if(!G||!G.practice)return;
+  if(phase==='run'||phase==='slide'||phase==='swing'||phase==='set'){say('Let this stone finish, then tap again.');return;}
+  $('endov').hidden=true;$('payov').hidden=true;
+  live=null;lastLive=null;sweeping=false;G.stones=[];
+  phase='menu';try{localStorage.removeItem('hammer-game');}catch(e){}
+  $('start').hidden=false;showUI();drawBoard();accLoad();rkState();
+}
+$('pracJoin').onclick=async()=>{
+  if(SB)await accLoad(); // they may have joined in another tab or on Headpin since practice started
+  if(ACC&&ACC.member)leavePractice();else showPay('join');
+};
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SB&&G&&G.practice&&phase!=='menu')accLoad();});
 // ---------- keep the game through a page refresh ----------
 function snapData(){return G&&!G.ranked&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
 addEventListener('pagehide',()=>{try{save();}catch(e){}});
