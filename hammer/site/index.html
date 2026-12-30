@@ -98,8 +98,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pword{font-family:'Barlow Condensed',Inter,sans-serif;font-size:34px;line-height:1}
 #plab{display:flex;font-size:12px;font-weight:600}#plab span{text-align:center;overflow:hidden;white-space:nowrap}
 #icel{position:absolute;left:8px;top:8px;font-size:12px;font-weight:600;background:rgba(11,37,69,.82);border-radius:8px;padding:4px 8px;pointer-events:none}#icel:empty{display:none}
-#pracJoin{position:absolute;left:50%;top:42px;transform:translateX(-50%);z-index:3;background:#F2C230;color:#0B2545;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap}
-#zoom{position:absolute;right:8px;top:8px;min-height:36px;font-size:13px;background:rgba(11,37,69,.88)}
+#pracJoin{position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:3;background:#F2C230;color:#0B2545;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap}
+#quitGo{position:absolute;right:8px;top:8px;z-index:4;min-height:36px;padding:6px 12px;font-size:13px;font-weight:700;background:rgba(11,37,69,.88);border:1px solid var(--line);color:#fff;border-radius:999px;cursor:pointer}
+#zoom{position:absolute;right:8px;top:52px;min-height:36px;font-size:13px;background:rgba(11,37,69,.88)}
 #pwl{font-size:11px!important}
 #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;background:rgba(11,37,69,.6)}
 #panel{background:var(--panel);border-top:1px solid var(--line);padding:10px 14px max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
@@ -145,6 +146,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="rkBadge" hidden></div>
 <span id="icel"></span>
 <button id="pracJoin" hidden>⭐ Join to play real games</button>
+<button id="quitGo" hidden aria-label="Leave this game">✕ Leave</button>
 <button id="zoom" hidden>Show guards</button>
 <div id="pace" hidden><span id="pword">Wait...</span><div id="pbar"><i style="width:65%;background:#3a4f6b"></i><i style="width:20%;background:#3fbf6a"></i><i style="width:13%;background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b></div><div id="plab"><span style="width:65%">Too light</span><span style="width:20%">Perfect</span><span style="width:13%">Heavy</span><span style="width:2%"></span></div><span>Tap anywhere to let go in the green. Hit the white band for a perfect throw.</span></div>
 <div id="load" hidden>Loading the curlers...</div>
@@ -266,6 +268,14 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <h2 id="hwT">Waiting…</h2>
 <p id="hwP"></p>
 <div class="row"><button id="hwBack" style="flex:1">Back</button><button id="hwLeave" class="ghost" style="flex:1">Call it off</button></div>
+</div>
+</div>
+<div class="ov" id="quitov" hidden>
+<div class="card">
+<h2 id="qT">Leave this game?</h2>
+<p id="qP"></p>
+<button class="go" id="qStay">Keep playing</button>
+<button id="qGo">Leave game</button>
 </div>
 </div>
 <div class="ov" id="endov" hidden>
@@ -451,6 +461,7 @@ function startEnd(firstEnd){
   nextStone();
 }
 function nextStone(){
+  if(G&&G.quit)return; // the game was left: a timer from it does nothing
   save();drawBoard();
   if(G.ranked&&thrower()!==RED){if(RK.queue.length)rkNext();return;}
   if(G.n>=STONES()){endOfEnd();return;}
@@ -461,6 +472,7 @@ function nextStone(){
     setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),600);},400);}
 }
 function startAuto(team,s){
+  if(G&&G.quit)return;
   auto={t:0,team,s,manual:!!s.manual};phase='aislide';if(auto.manual){setupPace();$('pace').hidden=false;$('pmk').style.left='0%';const w=$('pword');w.textContent='Get set...';w.style.color='#B9CCE0';}showUI();H3D3reset();
   if(team===YEL)G.plan=s.nom<2.6?{stop:s.nom*s.nom/(2*A)-1.5}:null;
   curler={x:0,y:HACK+0.3,team,vy:0,hasStone:true,pose:'set',back:0,slide:0};
@@ -667,7 +679,7 @@ async function loadCast(){
 // ---------- UI ----------
 function say(t){$('msg').textContent=t;}
 function showUI(){
-  pjShow();
+  pjShow();try{quitShow();}catch(e){}
   const me=G&&thrower()===RED;
   $('aim').hidden=!(phase==='aim'&&me);
   $('swingBox').hidden=true;
@@ -683,7 +695,7 @@ function rockPark(){
     const inPlay=G.stones.filter(s=>s.in&&s.team===t).length;
     return{left:8-th-cur,out:Math.max(0,th+gone-inPlay)};});
 }
-function drawBoard(){pjShow();
+function drawBoard(){pjShow();try{quitShow();}catch(e){}
   const b=$('board');if(!G){b.innerHTML='';return;}
   const n=Math.max(G.ends,G.scores[0].length);
   let h='<tr><td class="t"></td><td class="rk">Rocks</td>'+Array.from({length:n},(_,i)=>`<td>${i+1}</td>`).join('')+'<td>T</td></tr>';
@@ -1566,6 +1578,35 @@ async function hhDeep(){
   await hhLoad();const x=HH.list.find(y=>y.id===id);
   if(x&&(x.status==='open'||x.status==='live'))hhLobby(x);else hhOpen(id);
 }
+
+
+// ---------- leaving any game: a Leave button on the ice, with a check that says what leaving means for this game ----------
+function quitShow(){const b=$('quitGo');if(b)b.hidden=!(G&&phase!=='menu'&&phase!=='over'&&$('start').hidden);}
+function quitAsk(){
+  if(!G)return;const opp=NAME[YEL];
+  $('qT').textContent=G.h2h?`Leave your match with ${opp}?`:G.ranked?'Leave your ranked game?':G.practice?'Leave practice?':'Leave this game?';
+  $('qP').textContent=G.h2h?`It counts as a loss, and ${opp} wins${HH.match&&HH.match.stake?` your ${fmtT(HH.match.stake)}-token bet`:''}. Your 1,000-token entry isn't refunded.`
+    :G.ranked?'The game ends now and counts at its current score. Your entry isn\'t refunded.'
+    :G.practice?'You\'ll go back to the start screen. Practice isn\'t saved.'
+    :'You\'ll go back to the start screen. This game won\'t be saved or count on your record.';
+  $('qGo').textContent=G.h2h||G.ranked?'Leave and take the loss':'Leave game';$('qGo').disabled=false;
+  $('quitov').hidden=false;
+}
+function quitReset(){ // stop whatever is moving and clear the ice
+  auto=null;live=null;lastLive=null;curler=null;sweeping=false;sg('');$('pace').hidden=true;$('sweep').classList.remove('on');$('endov').hidden=true;
+}
+async function quitGo(){
+  if(!G)return;$('qGo').disabled=true;const g0=G;
+  if(G.h2h){const r=await hhLeave({id:HH.m,status:'live'});$('quitov').hidden=true;if(!r){$('qGo').disabled=false;return;}
+    quitReset();g0.quit=true;const d=await hhCall({action:'state',m:HH.m,seq:HH.seq}).catch(()=>null);if(d)hhTake(d);RK.queue=[];hhResult();return;}
+  if(G.ranked){try{const d=await rkCall({action:'leave',id:RK.id});$('quitov').hidden=true;quitReset();g0.quit=true;RK.queue=[];RK.final=null;rkResult(d.result||{my:0,their:0,margin:0,target:RK.target,won:false,stake:RK.stake});}
+    catch(e){$('quitov').hidden=true;say(e.message||'That didn\'t work. Try again.');}return;}
+  $('quitov').hidden=true;quitReset();g0.quit=true;if(G.stones)G.stones=[];
+  phase='menu';try{localStorage.removeItem('hammer-game');}catch(e){}
+  $('start').hidden=false;showUI();drawBoard();accLoad();rkState();hhLoad();say('');
+}
+$('quitGo').onclick=quitAsk;$('qStay').onclick=()=>{$('quitov').hidden=true;};$('qGo').onclick=quitGo;
+$('quitov').addEventListener('click',e=>{if(e.target.id==='quitov')$('quitov').hidden=true;});
 
 // ---------- leaving practice: join from the middle of it, or go straight to a real game once you're a member ----------
 function pjShow(){
