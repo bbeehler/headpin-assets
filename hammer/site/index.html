@@ -897,7 +897,7 @@ async function meLoad(){
 function meName(){return ME&&ME.name?ME.name:USER&&USER.email?USER.email.split('@')[0]:'You';}
 function meShow(){
   const who=$('who');
-  if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('acctTxt').hidden=false;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
+  if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('play').textContent='Practice';$('acctTxt').hidden=false;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
   $('acctOut').hidden=!USER;
   if(!USER){who.textContent='Sign in';$('acctTxt').textContent='';$('acctGo').hidden=false;$('stHi').textContent='Welcome to Hammer';$('stSub').textContent='Your Headpin account works here. Sign in to save XP.';return;}
   const lv=ME?ME.level:1;who.textContent=`${meName()} · Lv ${lv}`;$('acctGo').hidden=true;
@@ -976,6 +976,7 @@ function accShow(){
   const eight=$('optEnds').querySelector('[data-v="8"]');
   if(!ACC){eight.classList.remove('lock');eight.textContent='8 ends';return;}
   const mem=ACC.member;
+  if(RESUME){const x=RESUME;RESUME=null;if(mem&&!ACC.closed)boot({...x,resumeOk:true});else{try{localStorage.removeItem('hammer-game');}catch(e){}}}
   eight.classList.toggle('lock',!mem);eight.textContent=mem?'8 ends':'8 ends 🔒';
   if(!mem&&eight.classList.contains('on')){eight.classList.remove('on');$('optEnds').querySelector('[data-v="4"]').classList.add('on');}
   let line=$('accLine');if(!line){line=document.createElement('div');line.id='accLine';$('acctTxt').after(line);}
@@ -986,7 +987,7 @@ function accShow(){
 }
 // before a game: members play a real game against the computer; everyone else gets free practice (4 ends, no opponent)
 async function canStart(ends){
-  if(!SB)return 'game';
+  if(!SB)return 'practice'; // without the account system (e.g. a preview), only practice
   if(!ACC)await accLoad();
   if(ACC&&ACC.closed){say('Hammer is closed for a short break. Try again soon.');return false;}
   if(ACC&&ACC.member)return 'game';
@@ -1185,7 +1186,7 @@ function celebrate(kind){
 function stShow(){
   try{const lv={0:'Easy skip',1:'Club skip',2:'Expert skip'}[val('optLvl')],md=val('optMode')==='simple'?'Automatic release':'You time the release';
     const c=CURLERS.find(x=>x.model===char)||CURLERS[0];
-    $('stSum').textContent=(ACC&&!ACC.member&&SB)?`Practice · 4 ends · no opponent · ${c.nm} · ${md}`:`${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
+    $('stSum').textContent=(!SB||(ACC&&!ACC.member))?`Practice · 4 ends · no opponent · ${c.nm} · ${md}`:`${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
 }
 $('stEdit').onclick=()=>{const o=$('stOpts');o.hidden=!o.hidden;$('stEdit').textContent=o.hidden?'Change':'Done';};
 $('howGo').onclick=()=>{$('stHow').hidden=!$('stHow').hidden;};
@@ -1290,7 +1291,10 @@ stage.addEventListener('pointerdown',()=>{if(RK.retry&&G&&G.ranked){RK.retry=fal
 function snapData(){return G&&!G.ranked&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
 addEventListener('pagehide',()=>{try{save();}catch(e){}});
 function save(){try{if(window.claude?.hot)window.claude.hot.snapshot(snapData);else localStorage.setItem('hammer-game',JSON.stringify(snapData()));}catch(e){}}
+// a saved game comes back after a refresh; a real game (against the computer) only for a member, once we know they are one
+let RESUME=null;
 function boot(d){
+  if(d&&d.G&&!d.G.practice&&!d.resumeOk){RESUME=d;drawBoard();return;}
   if(d&&d.G){G=d.G;broom=d.broom||broom;shot=d.shot||'draw';turn=d.turn||1;$('start').hidden=true;
     if(d.phase==='over'){phase='menu';$('start').hidden=false;}
     else{char=d.char||char;phase='wait';ICE=G.ice||NOM;if(G.ice)$('icel').textContent='Ice: '+G.ice.label;say('Loading your team...');loadCast().then(nextStone);}}
