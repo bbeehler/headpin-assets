@@ -337,6 +337,7 @@ function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*M
 const thrower=()=>(G.first+G.n)%2;
 function newGame(ends,lvl,mode){
   G={ends,lvl,mode,end:1,scores:[[],[]],hammer:Math.random()<.5?RED:YEL,stones:[],n:0,stam:100};
+  try{gearLook();}catch(e){}
   const sp=[['keen',0.93],['normal',1],['heavy',1.07]][Math.floor(Math.random()*3)],sw=[['straight',0.85],['normal',1],['swingy',1.2]][Math.floor(Math.random()*3)];
   G.ice={A:A*sp[1],K:K*sw[1],label:sp[0]+' speed, '+sw[0]+' curl'};
   G.first=1-G.hammer;
@@ -538,6 +539,7 @@ async function loadCast(){
     const u=l=>l.map(m=>(window.HASSET||'')+'models/'+m+'.glb');
     await window.H3D.load(RED,u(mine),f=>$('load').textContent='Loading your team... '+Math.round(f*50)+'%');
     await window.H3D.load(YEL,u(theirs),f=>$('load').textContent='Loading the Rivals... '+Math.round(50+f*50)+'%');
+    gearLook();
   }catch(e){console.error(e);g3=false;say3dFail(String(e&&e.message||e));}
   $('load').hidden=true;
 }
@@ -862,7 +864,7 @@ async function saveGame(){
     await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
   catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
 }
-if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad();setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member)return;showPay('join');}},0);});}
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad().then(()=>{gearLook();if(USER&&storeAfterSignIn){storeAfterSignIn=false;openStore();}});setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member)return;showPay('join');}},0);});}
 meShow();
 
 // ---------- membership: one free 4-end game a week, then Hammer membership ----------
@@ -943,18 +945,18 @@ paidReturn();
 // Curlers are Headpin's bowlers: buy one in either game and it's yours in both.
 const GEAR=[
   {id:'broom_1',slot:'broom',nm:'Rookie broom',d:'The broom every curler starts with.',free:true},
-  {id:'broom_2',slot:'broom',nm:'Club broom',d:'Sweeping works 10% better.',t:50000,usd:'$3',url:'https://buy.stripe.com/5kQ14g7Jx6b1gbU5IR4AU0s'},
-  {id:'broom_3',slot:'broom',nm:'Pro broom',d:'Sweeping works 20% better.',t:100000,usd:'$5',url:'https://buy.stripe.com/3cI5kw1l99nd3p8b3b4AU0t'},
-  {id:'broom_4',slot:'broom',nm:'Carbon broom',d:'Sweeping works 30% better. Your sweepers tire 25% slower.',t:150000,usd:'$10',url:'https://buy.stripe.com/cNifZa9RFfLBgbUefn4AU0u'},
-  {id:'broom_5',slot:'broom',nm:'Gold broom',d:'Sweeping works 40% better. Your sweepers tire 40% slower.',t:250000,usd:'$20',url:'https://buy.stripe.com/8x26oA5Bp9nd6Bk8V34AU0v'},
+  {id:'broom_2',slot:'broom',nm:'Club broom',d:'Sweeping works 10% better. White handle.',t:50000,usd:'$3',url:'https://buy.stripe.com/5kQ14g7Jx6b1gbU5IR4AU0s'},
+  {id:'broom_3',slot:'broom',nm:'Pro broom',d:'Sweeping works 20% better. Black handle.',t:100000,usd:'$5',url:'https://buy.stripe.com/3cI5kw1l99nd3p8b3b4AU0t'},
+  {id:'broom_4',slot:'broom',nm:'Carbon broom',d:'Sweeping works 30% better. Your sweepers tire 25% slower. All carbon black.',t:150000,usd:'$10',url:'https://buy.stripe.com/cNifZa9RFfLBgbUefn4AU0u'},
+  {id:'broom_5',slot:'broom',nm:'Gold broom',d:'Sweeping works 40% better. Your sweepers tire 40% slower. All gold.',t:250000,usd:'$20',url:'https://buy.stripe.com/8x26oA5Bp9nd6Bk8V34AU0v'},
   {id:'slider_1',slot:'slider',nm:'Rookie slider',d:'The slider every curler starts with.',free:true},
   {id:'slider_2',slot:'slider',nm:'Club slider',d:'The green and white release zones are 10% wider.',t:50000,usd:'$3',url:'https://buy.stripe.com/6oUeV60h5bvl2l48V34AU0w'},
   {id:'slider_3',slot:'slider',nm:'Pro slider',d:'The green and white release zones are 20% wider.',t:150000,usd:'$10',url:'https://buy.stripe.com/cNi4gs6Ft8j99Nwc7f4AU0x'},
   {id:'slider_4',slot:'slider',nm:'Gold slider',d:'The green and white release zones are 30% wider.',t:250000,usd:'$20',url:'https://buy.stripe.com/3cI5kwaVJ56X8Jsgnv4AU0y'},
   {id:'jacket_1',slot:'jacket',nm:'Rookie jacket',d:'The jacket every curler starts with.',free:true},
-  {id:'jacket_2',slot:'jacket',nm:'Club jacket',d:'Your line drifts 20% less when you miss the green.',t:50000,usd:'$3',url:'https://buy.stripe.com/eVq9AMbZN7f53p86MV4AU0z'},
-  {id:'jacket_3',slot:'jacket',nm:'Provincial jacket',d:'Your line drifts 35% less when you miss the green.',t:100000,usd:'$5',url:'https://buy.stripe.com/dRmeV66FtdDt9Nw4EN4AU0A'},
-  {id:'jacket_4',slot:'jacket',nm:'National jacket',d:'Your line drifts 50% less when you miss the green.',t:250000,usd:'$20',url:'https://buy.stripe.com/9B6eV6gg3dDt0cWb3b4AU0B'},
+  {id:'jacket_2',slot:'jacket',nm:'Club jacket',d:'Your line drifts 20% less when you miss the green. White chest stripe.',t:50000,usd:'$3',url:'https://buy.stripe.com/eVq9AMbZN7f53p86MV4AU0z'},
+  {id:'jacket_3',slot:'jacket',nm:'Provincial jacket',d:'Your line drifts 35% less when you miss the green. White stripe and white shoulders.',t:100000,usd:'$5',url:'https://buy.stripe.com/dRmeV66FtdDt9Nw4EN4AU0A'},
+  {id:'jacket_4',slot:'jacket',nm:'National jacket',d:'Your line drifts 50% less when you miss the green. Double gold stripe and black shoulders.',t:250000,usd:'$20',url:'https://buy.stripe.com/9B6eV6gg3dDt0cWb3b4AU0B'},
   {id:'hcel_none',slot:'cel',nm:'No celebration',d:'Just the crowd.',free:true},
   {id:'hcel_confetti',slot:'cel',nm:'Confetti',d:'Confetti bursts over the ice when you score.',t:50000,usd:'$3',url:'https://buy.stripe.com/fZucMY4xl56X8Js4EN4AU0C'},
   {id:'hcel_fireworks',slot:'cel',nm:'Fireworks',d:'Fireworks light up the arena when you score.',t:100000,usd:'$5',url:'https://buy.stripe.com/aFa00cd3R9ndf7Q1sB4AU0D'}];
@@ -967,14 +969,20 @@ const CURLERS=[
 const TOKENPACKS=[{amt:'25,000 tokens',usd:'$2.99',url:'https://buy.stripe.com/eVq3cofbZbvle3M0ox4AU0E'},{amt:'50,000 tokens',usd:'$5',url:'https://buy.stripe.com/00weV60h51UL9Nw5IR4AU0F'},
   {amt:'120,000 tokens',usd:'$10',url:'https://buy.stripe.com/14AaEQ4xlbvl1h00ox4AU0G'},{amt:'300,000 tokens',usd:'$20',url:'https://buy.stripe.com/28E7sEfbZarhe3M1sB4AU0H'}];
 const NOPOW={sweep:0,tire:0,window:0,steady:0,cel:'hcel_none'};
-let STORE=null,POW={...NOPOW},storeTab='broom',buyArm=null;
+let STORE=null,POW={...NOPOW},storeTab='broom',buyArm=null,storeAfterSignIn=false;
 const fmtT=n=>Number(n||0).toLocaleString('en-CA');
 async function storeLoad(){
   if(!SB||!USER){STORE=null;POW={...NOPOW};curlerLocks();return null;}
   try{const {data,error}=await SB.rpc('hammer_store');if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};}catch(e){STORE=null;POW={...NOPOW};}
-  curlerLocks();return STORE;
+  curlerLocks();gearLook();return STORE;
 }
-function ownsCurler(c){return c.free||(STORE&&STORE.curlers&&STORE.curlers.includes(c.item));}
+// what your curler wears in 3D: your jacket and broom; the Rivals dress for the skip level they play at
+function gearLook(){
+  try{if(!window.H3D||!window.H3D.setLook)return;const g=(STORE&&STORE.gear)||{};
+    window.H3D.setLook(RED,{jacket:g.jacket||'jacket_1',broom:g.broom||'broom_1'});
+    const lv=G&&G.lvl!=null?G.lvl:1;window.H3D.setLook(YEL,{jacket:['jacket_1','jacket_2','jacket_3'][lv],broom:['broom_1','broom_2','broom_3'][lv]});}catch(e){}
+}
+function ownsCurler(c){return c.free||!!(STORE&&STORE.curlers&&STORE.curlers.includes(c.item));}
 // only the free curlers and the ones you own can be picked
 function curlerLocks(){
   const row=$('optChar');if(!row)return;
@@ -988,24 +996,26 @@ function storeMsg(t,bad){const m=$('storeMsg');m.textContent=t||'';m.style.color
 async function openStore(tab){
   if(tab)storeTab=tab;$('storeov').hidden=false;storeMsg('');
   if(!SB){$('storeList').innerHTML='<p class="lbl">The store opens at hammer.headpin.ca.</p>';return;}
-  if(!USER){$('storeBal').textContent='';$('storeList').innerHTML='<p>Sign in to shop. Your HeadPin Tokens work here too.</p><button class="go" id="storeSign">Sign in</button>';$('storeSign').onclick=()=>{$('storeov').hidden=true;openSign();};return;}
+  if(!USER){STORE=null;storeRender();return;}
   $('storeList').innerHTML='<p class="lbl">Loading the store...</p>';await storeLoad();storeRender();
 }
 function storeRender(){
   document.querySelectorAll('#storeTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===storeTab));
-  if(!STORE){$('storeList').innerHTML='<p class="lbl">The store couldn\'t load. Try again in a moment.</p>';return;}
-  $('storeBal').textContent=`Your tokens: ${fmtT(STORE.balance)}`;
-  let h='';
+  const guest=!USER;
+  if(!STORE&&!guest){$('storeList').innerHTML='<p class="lbl">The store couldn\'t load. Check your connection and try again.</p><button id="storeRetry">Try again</button>';$('storeRetry').onclick=()=>openStore();return;}
+  const S=STORE||{balance:0,owned:[],curlers:[],gear:{broom:'broom_1',slider:'slider_1',jacket:'jacket_1',cel:'hcel_none'}};
+  $('storeBal').textContent=guest?'':`Your tokens: ${fmtT(S.balance)}`;
+  let h=guest?'<div class="item"><div><b>Sign in to shop</b><span>Use your Headpin account. Your HeadPin Tokens work here too.</span></div><div class="buy"><button class="tok" data-signin="1">Sign in</button></div></div>':'';
   if(storeTab==='tokens'){
-    h='<p class="lbl">HeadPin Tokens work in Hammer and Headpin.</p>'+TOKENPACKS.map(p=>`<div class="item"><div><b>${p.amt}</b></div><div class="buy"><a class="btn cash" href="${cashLink(p.url)}">${p.usd}</a></div></div>`).join('');
+    h+='<p class="lbl">HeadPin Tokens work in Hammer and Headpin.</p>'+TOKENPACKS.map(p=>`<div class="item"><div><b>${p.amt}</b></div><div class="buy"><a class="btn cash" href="${cashLink(p.url)}">${p.usd}</a></div></div>`).join('');
   }else if(storeTab==='curlers'){
-    h='<p class="lbl">Curlers are your Headpin bowlers. Buy one here or in Headpin and it\'s yours in both games.</p>'+CURLERS.map(c=>{
+    h+='<p class="lbl">Curlers are your Headpin bowlers. Buy one here or in Headpin and it\'s yours in both games.</p>'+CURLERS.map(c=>{
       const own=ownsCurler(c),on=char===c.model;
       return `<div class="item"><div><b>${esc(c.nm)}</b><span>${c.free?'Free for everyone.':esc(c.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Playing ✓</button>':`<button class="eq" data-curler="${c.model}">Play as</button>`)
         :`<button class="tok" data-char="${c.item}">${fmtT(c.t)} tokens</button><a class="btn cash" href="${cashLink(c.url)}">${c.usd}</a>`}</div></div>`;}).join('');
   }else{
-    const g=STORE.gear||{},owned=STORE.owned||[];
-    h=GEAR.filter(x=>x.slot===storeTab).map(x=>{
+    const g=S.gear||{},owned=S.owned||[];
+    h+=GEAR.filter(x=>x.slot===storeTab).map(x=>{
       const own=x.free||owned.includes(x.id),on=g[x.slot]===x.id;
       return `<div class="item"><div><b>${esc(x.nm)}</b><span>${esc(x.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Using ✓</button>':`<button class="eq" data-slot="${x.slot}" data-id="${x.id}">Use</button>`)
         :`<button class="tok" data-buy="${x.id}">${fmtT(x.t)} tokens</button><a class="btn cash" href="${cashLink(x.url)}">${x.usd}</a>`}</div></div>`;}).join('');
@@ -1014,7 +1024,9 @@ function storeRender(){
 }
 $('storeTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;storeTab=b.dataset.t;storeMsg('');storeRender();});
 $('storeList').addEventListener('click',async e=>{
+  const a=e.target.closest('a.cash');if(a&&!USER){e.preventDefault();storeAfterSignIn=true;$('storeov').hidden=true;openSign();return;}
   const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.signin||(!USER&&(b.dataset.buy||b.dataset.char||b.dataset.slot||b.dataset.curler))){storeAfterSignIn=true;$('storeov').hidden=true;openSign();return;}
   // token buys need a second tap, so nobody spends by accident
   if(b.dataset.buy||b.dataset.char){
     const key=b.dataset.buy||b.dataset.char;
@@ -1027,7 +1039,7 @@ $('storeList').addEventListener('click',async e=>{
     }catch(err){storeMsg((err&&err.message)||'That didn\'t work. Try again.',true);await storeLoad();}
     storeRender();return;
   }
-  if(b.dataset.slot){b.disabled=true;try{const {data,error}=await SB.rpc('hammer_equip',{slot:b.dataset.slot,val:b.dataset.id});if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};storeMsg('Ready for your next game.');}
+  if(b.dataset.slot){b.disabled=true;try{const {data,error}=await SB.rpc('hammer_equip',{slot:b.dataset.slot,val:b.dataset.id});if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};gearLook();storeMsg('Ready for your next game.');}
     catch(err){storeMsg((err&&err.message)||'That didn\'t work. Try again.',true);}storeRender();return;}
   if(b.dataset.curler){char=b.dataset.curler;try{const o=JSON.parse(localStorage.getItem('hammer-opts')||'{}');o.optChar=char;localStorage.setItem('hammer-opts',JSON.stringify(o));}catch(_){}
     curlerLocks();storeMsg('You\'ll play as '+CURLERS.find(x=>x.model===char).nm+'.');storeRender();}

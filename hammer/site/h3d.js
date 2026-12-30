@@ -93,12 +93,19 @@ function rig(gltfScene){
     g.setAttribute('tw',new THREE.Float32BufferAttribute(tw,1));
     const mat=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();
     const team={value:new THREE.Color(0xC8102E)};
+    // the jacket look: a chest stripe and a shoulder yoke in trim colours (set by setLook from the store gear)
+    const look={stripe:{value:0},trim:{value:new THREE.Color(0xffffff)},yoke:{value:0},yokeC:{value:new THREE.Color(0x0B2545)},sheen:{value:0}};
     (Array.isArray(mat)?mat:[mat]).forEach(mm=>{mm.onBeforeCompile=sh=>{
-      sh.uniforms.uTeam=team;
-      sh.vertexShader='attribute float tw;\nvarying float vTw;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=tw;');
-      sh.fragmentShader='uniform vec3 uTeam;\nvarying float vTw;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*(0.55+0.7*lu),vTw*0.92);');
-    };mm.customProgramCacheKey=()=>'jersey';});
-    const sk=new THREE.SkinnedMesh(g,mat);sk.frustumCulled=false;sk.userData.team=team;
+      sh.uniforms.uTeam=team;sh.uniforms.uStripe=look.stripe;sh.uniforms.uTrim=look.trim;sh.uniforms.uYoke=look.yoke;sh.uniforms.uYokeC=look.yokeC;sh.uniforms.uSheen=look.sheen;
+      sh.vertexShader='attribute float tw;\nvarying float vTw;\nvarying float vRy;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=tw;vRy=position.y;');
+      sh.fragmentShader='uniform vec3 uTeam;uniform float uStripe;uniform vec3 uTrim;uniform float uYoke;uniform vec3 uYokeC;uniform float uSheen;\nvarying float vTw;\nvarying float vRy;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+        '#include <map_fragment>\nfloat lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 jc=uTeam*(0.55+0.7*lu);'+
+        'float band=smoothstep(1.205,1.215,vRy)*(1.0-smoothstep(1.265,1.275,vRy))*uStripe;jc=mix(jc,uTrim*(0.6+0.6*lu),band);'+
+        'float band2=smoothstep(1.155,1.165,vRy)*(1.0-smoothstep(1.18,1.19,vRy))*step(1.5,uStripe);jc=mix(jc,uTrim*(0.6+0.6*lu),band2);'+
+        'float yk=smoothstep(1.325,1.345,vRy)*uYoke;jc=mix(jc,uYokeC*(0.5+0.6*lu),yk);jc+=uSheen*0.12*lu;'+
+        'diffuseColor.rgb=mix(diffuseColor.rgb,jc,vTw*0.92);');
+    };mm.customProgramCacheKey=()=>'jersey2';});
+    const sk=new THREE.SkinnedMesh(g,mat);sk.frustumCulled=false;sk.userData.team=team;sk.userData.look=look;
     if(mi===0)sk.add(bones.hips);
     sk.updateMatrixWorld(true);bones.hips.updateMatrixWorld(true);
     if(mi===0)skeleton.calculateInverses();
@@ -280,12 +287,29 @@ async function load(team,urls,onProgress){
     const sc=await getScene(u);n++;onProgress&&onProgress(n/urls.length);
     const R=rig(sc.clone(true));R.group.visible=false;scene.add(R.group);
     R.group.children.forEach(c=>c.userData.team&&c.userData.team.value.setHex(COL[team]));
-    const b=makeBroom();b.head.material=b.head.material.clone();b.head.material.color.setHex(COL[team]);
+    const b=makeBroom();b.head.material=b.head.material.clone();b.head.material.color.setHex(COL[team]);b.pole.material=b.pole.material.clone();
     scene.add(b.g);scene.add(b.head);b.g.visible=b.head.visible=false;
     list.push({R,b});
   }
   teams[team]=list;
+  applyLook(team);
 }
+// store gear on the curler: jackets get stripes and a yoke, brooms get their own pole and head colours
+const LOOKS={},JACKETS={jacket_1:{stripe:0,yoke:0},jacket_2:{stripe:1,trim:0xffffff,yoke:0},jacket_3:{stripe:1,trim:0xffffff,yoke:1,yokeC:0xF4F7FA},
+  jacket_4:{stripe:2,trim:0xC9861E,yoke:1,yokeC:0x15181d,sheen:1}};
+const BROOMS={broom_1:{pole:0x0B2545,head:null},broom_2:{pole:0xF4F7FA,head:null},broom_3:{pole:0x111111,head:null,rough:.3},
+  broom_4:{pole:0x2a2f36,head:0x111111,metal:.6,rough:.25},broom_5:{pole:0xD4AF37,head:0xD4AF37,metal:.85,rough:.2}};
+function applyLook(team){
+  const L=LOOKS[team]||{},j=JACKETS[L.jacket]||JACKETS.jacket_1,bm=BROOMS[L.broom]||BROOMS.broom_1;
+  (teams[team]||[]).forEach(m=>{
+    m.R.group.traverse(o=>{const k=o.userData&&o.userData.look;if(!k)return;k.stripe.value=j.stripe||0;k.yoke.value=j.yoke||0;k.sheen.value=j.sheen||0;
+      if(j.trim!=null)k.trim.value.setHex(j.trim);if(j.yokeC!=null)k.yokeC.value.setHex(j.yokeC);});
+    const pm=m.b.pole.material,hm=m.b.head.material;
+    pm.color.setHex(bm.pole);pm.metalness=bm.metal||0;pm.roughness=bm.rough!=null?bm.rough:1;
+    hm.color.setHex(bm.head!=null?bm.head:COL[team]);hm.metalness=bm.metal||0;hm.roughness=bm.rough!=null?bm.rough:1;
+  });
+}
+function setLook(team,look){LOOKS[team]={...(LOOKS[team]||{}),...(look||{})};applyLook(team);}
 const v3=new THREE.Vector3(),v4=new THREE.Vector3(),v5=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
 function pole(b,from,hx,hz){
   b.head.position.set(hx,0.025,hz);
@@ -358,5 +382,5 @@ function frame(st){
   renderer.render(scene,camera);
 }
 function reset(){camInit=false;}
-window.H3D={init,load,frame,reset};
+window.H3D={init,load,frame,reset,setLook};
 window.dispatchEvent(new Event('h3d'));
