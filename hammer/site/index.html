@@ -21,6 +21,11 @@ header a{color:var(--soft);font-size:13px;margin-left:auto}
 .inp{background:#0b2545;border:1px solid var(--line);border-radius:10px;color:#fff;padding:11px 12px;font-size:16px;width:100%;box-sizing:border-box}
 #xpbar{height:10px;border-radius:5px;background:#0b2545;overflow:hidden;border:1px solid var(--line)}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3fbf6a,#F2C230);width:0}
 #leadList{margin:0;padding-left:26px;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}#leadList li{color:var(--soft)}#leadList li b{color:#fff}#leadList li.me{color:#F2C230}
+.perks{margin:0;padding-left:20px;color:#fff;display:flex;flex-direction:column;gap:4px}
+a.go.btn{display:block;text-align:center;text-decoration:none;color:#fff;padding:12px;font-size:17px;font-weight:800}
+#payov{z-index:5}
+.lock{opacity:.55}
+#acctBox .free{color:#3fbf6a;font-weight:700}#acctBox .used{color:#F2C230;font-weight:700}
 .ib{background:none;border:1px solid var(--line);color:#fff;border-radius:10px;width:36px;height:36px;display:grid;place-items:center;padding:0;cursor:pointer}.ib .x{display:none}.ib.off{color:var(--soft)}.ib.off .x{display:inline}
 #board{border-collapse:collapse;font-size:13px}
 #board td{padding:2px 6px;text-align:center;border:1px solid var(--line);min-width:22px}
@@ -52,7 +57,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 button,.btn{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
 button.on{background:var(--ink);color:var(--navy);border-color:var(--ink)}
-button.go{background:var(--red);border-color:var(--red)}
+button.go,a.go{background:var(--red);border-color:var(--red)}
 button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .lbl{font-size:13px;color:var(--soft)}
 #meter{position:relative;height:16px;border-radius:8px;overflow:hidden;display:flex;background:#0d2647}
@@ -123,6 +128,8 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <p id="meStats"></p>
 <div id="xpbar"><i id="xpfill"></i></div>
 <p id="meXp" class="lbl"></p>
+<p id="memLine" class="lbl"></p>
+<a class="btn" id="memManage" href="https://billing.stripe.com/p/login/00weV61l942T9Nw0ox4AU00" target="_blank" rel="noopener" hidden>Manage or cancel your membership</a>
 <div class="row"><button id="meLead">Leaders</button><button id="signOut">Sign out</button></div>
 <button class="go" id="meX">Close</button>
 </div>
@@ -133,6 +140,17 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <p class="lbl">Ranked by XP. You earn XP for every game, more for wins and for harder skips.</p>
 <ol id="leadList"></ol>
 <button class="go" id="leadX">Close</button>
+</div>
+</div>
+<div class="ov" id="payov" hidden>
+<div class="card">
+<h2 id="payT">Keep playing?</h2>
+<p id="payP"></p>
+<ul class="perks"><li>Play every end, every day</li><li>8-end games</li><li>XP and the leaderboard on every game</li></ul>
+<p id="payNote" class="lbl"></p>
+<a class="go btn" id="payGo" href="#">Join Hammer</a>
+<p id="payNext" class="lbl"></p>
+<button id="payX">Not now</button>
 </div>
 </div>
 <div class="ov" id="endov" hidden>
@@ -358,6 +376,7 @@ function endOfEnd(){
   $('endP').textContent=txt+` Score: you ${tot[0]}, Rivals ${tot[1]}.`;
   $('next').textContent=over?'Play again':'Next end';
   $('hp').hidden=!over;$('endov').hidden=false;showUI();
+  if(over&&ACC&&!ACC.member)setTimeout(async()=>{await accLoad();if(ACC&&!ACC.member)showPay('after');},2600);
   if(over){const base=$('endP').textContent;$('endP').textContent=base+' Saving...';saveGame().then(t=>{$('endP').textContent=base+' '+t;});}
   if(over&&tot[0]>tot[1])sndPlay('crowd_roar',1);
   else if(r.team===RED)sndPlay(r.pts>=3?'crowd_roar':r.pts===2?'crowd_cheer':'crowd_clap',r.pts>=3?0.9:0.8);
@@ -479,8 +498,9 @@ const pick=(id)=>$(id).addEventListener('click',e=>{const b=e.target.closest('bu
 ['optEnds','optLvl','optMode','optChar'].forEach(pick);
 const val=id=>$(id).querySelector('.on').dataset.v;
 try{const p=JSON.parse(localStorage.getItem('hammer-opts')||'{}');for(const[k,v]of Object.entries(p)){const b=$(k)?.querySelector(`[data-v="${v}"]`);if(b)b.click();}}catch(e){}
-$('play').onclick=()=>{
+$('play').onclick=async()=>{
   const o={optEnds:val('optEnds'),optLvl:val('optLvl'),optMode:val('optMode'),optChar:val('optChar')};
+  if(typeof canStart==='function'){const ok=await canStart(+o.optEnds);if(!ok)return;}
   try{localStorage.setItem('hammer-opts',JSON.stringify(o));}catch(e){}
   $('start').hidden=true;char=o.optChar;
   loadCast().then(()=>newGame(+o.optEnds,+o.optLvl,o.optMode));
@@ -800,6 +820,9 @@ function openMe(){
     $('meStats').textContent=`Level ${ME.level}. ${ME.games} games, ${ME.wins} wins, ${ME.losses} losses. Best end: ${ME.best_end}. Points for ${ME.points_for}, against ${ME.points_against}.${ME.rank?` #${ME.rank} on the leaderboard.`:''}`;
     $('xpfill').style.width=Math.max(2,Math.min(100,have/need*100))+'%';$('meXp').textContent=`${ME.xp.toLocaleString()} XP. ${(ME.next_xp-ME.xp).toLocaleString()} XP to level ${ME.level+1}.`;}
   else{$('meStats').textContent='Play a game to start earning XP.';$('xpfill').style.width='0';$('meXp').textContent='';}
+  const ml=$('memLine'),mm=$('memManage');
+  if(ACC&&ACC.member){ml.textContent=`Hammer member${ACC.kind==='addon'?' (Headpin add-on, $2/month)':' ($2.99/month)'}. ${ACC.cancel_at_end?'Ends':'Renews'} ${dayName(ACC.until)}.`;mm.hidden=!ACC.has_sub;}
+  else{ml.textContent='Not a Hammer member yet.';mm.hidden=true;}
   $('meov').hidden=false;
 }
 $('meX').onclick=()=>{$('meov').hidden=true;};
@@ -820,8 +843,81 @@ async function saveGame(){
     await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
   catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
 }
-if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();});}
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member)return;showPay('join');}},0);});}
 meShow();
+
+// ---------- membership: one free 4-end game a week, then Hammer membership ----------
+// Headpin members add Hammer for $2/month; everyone else pays $2.99/month. Checkout is Stripe, on the Headpin.ca account.
+const PAY_FULL='https://buy.stripe.com/dRm3co9RFdDt8Js1sB4AU0q',PAY_ADDON='https://buy.stripe.com/28E4gsgg3eHxf7Qc7f4AU0r';
+let ACC=null,joinAfterSignIn=false;
+const DEVICE=(()=>{try{let d=localStorage.getItem('hammer-device');if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('hammer-device',d);}return d;}catch(e){return null;}})();
+async function accLoad(){
+  if(!SB){ACC=null;accShow();return null;}
+  try{const {data,error}=await SB.rpc('hammer_access',{device:DEVICE});if(error)throw error;ACC=data;}catch(e){ACC=null;}
+  accShow();return ACC;
+}
+function dayName(t){try{return new Date(t).toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});}catch(e){return 'Monday';}}
+function accShow(){
+  const eight=$('optEnds').querySelector('[data-v="8"]');
+  if(!ACC){eight.classList.remove('lock');eight.textContent='8 ends';return;}
+  const mem=ACC.member;
+  eight.classList.toggle('lock',!mem);eight.textContent=mem?'8 ends':'8 ends 🔒';
+  if(!mem&&eight.classList.contains('on')){eight.classList.remove('on');$('optEnds').querySelector('[data-v="4"]').classList.add('on');}
+  let line=$('accLine');if(!line){line=document.createElement('div');line.id='accLine';$('acctTxt').after(line);}
+  line.innerHTML=mem?'<span class="free">Hammer member.</span> Play as much as you like.'
+    :ACC.free_left?'<span class="free">Your free game this week is ready.</span> One 4-end game, free every week.'
+    :`<span class="used">You've played your free game this week.</span> Next free game: ${esc(dayName(ACC.next_free))}. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a>`;
+  const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('used');};
+}
+// checks before a game starts; shows the join pop-up when the player can't play
+async function canStart(ends){
+  if(!SB)return true;
+  if(!ACC)await accLoad();
+  if(ACC&&ACC.member)return true;
+  if(ends!==4){showPay('eight');return false;}
+  try{const {data,error}=await SB.rpc('hammer_start',{device:DEVICE,ends:4});if(error)throw error;
+    if(data&&data.ok){await accLoad();return true;}
+    showPay(data&&data.why==='members'?'eight':'used');return false;}
+  catch(e){return true;} // if the check can't run, don't stop someone from playing
+}
+function payLink(base){
+  const q=new URLSearchParams();if(USER){q.set('client_reference_id',USER.id);if(USER.email)q.set('prefilled_email',USER.email);}
+  return base+'?'+q.toString();
+}
+function showPay(why){
+  $('payT').textContent=why==='after'?'Good game! Want to keep playing?':why==='eight'?'8-end games are for members':why==='used'?'Your free game this week is used':'Join Hammer';
+  const hp=ACC&&ACC.headpin_member,go=$('payGo');
+  $('payov').querySelector('.perks').hidden=false;go.hidden=false;$('payX').textContent='Not now';
+  if(!USER){
+    $('payP').textContent='Hammer membership is $2.99 a month. Headpin members add Hammer for just $2 a month.';
+    $('payNote').textContent='Sign in or make a free account first. It\'s the same account as Headpin.';
+    go.textContent='Sign in to join';go.href='#';go.onclick=e=>{e.preventDefault();joinAfterSignIn=true;$('payov').hidden=true;openSign();};
+  }else if(hp){
+    $('payP').textContent='You\'re a Headpin member, so you get the both-games price: add Hammer for $2 a month.';
+    $('payNote').textContent='Billed monthly by Stripe. Cancel any time.';
+    go.textContent='Add Hammer for $2/month';go.onclick=null;go.href=payLink(PAY_ADDON);
+  }else{
+    $('payP').textContent='Hammer membership is $2.99 a month.';
+    $('payNote').textContent='Billed monthly by Stripe. Cancel any time. Headpin members pay $2.';
+    go.textContent='Join Hammer for $2.99/month';go.onclick=null;go.href=payLink(PAY_FULL);
+  }
+  $('payNext').textContent=ACC&&!ACC.member&&ACC.next_free?`Or wait for your next free game on ${dayName(ACC.next_free)}.`:'';
+  $('payov').hidden=false;
+}
+$('payX').onclick=()=>{$('payov').hidden=true;};
+$('payov').addEventListener('click',e=>{if(e.target.id==='payov')$('payov').hidden=true;});
+$('optEnds').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v==='8'&&ACC&&!ACC.member){e.stopPropagation();showPay('eight');}},true);
+// back from Stripe: wait for the payment to land, then welcome them
+async function paidReturn(){
+  if(!/[?&]paid=1/.test(location.search))return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  $('payT').textContent='Thanks!';$('payP').textContent='Setting up your Hammer membership...';$('payNote').textContent='';$('payNext').textContent='';
+  $('payov').querySelector('.perks').hidden=true;$('payGo').hidden=true;$('payX').textContent='Close';$('payov').hidden=false;
+  for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,3000));await accLoad();if(ACC&&ACC.member)break;}
+  if(ACC&&ACC.member){$('payT').textContent='You\'re a Hammer member!';$('payP').textContent='Play every end, every day. Pick 8 ends for a full game.';$('payX').textContent='Let\'s play';}
+  else{$('payP').textContent='Your payment is still going through. Check back in a minute. If you were charged and it doesn\'t show up, contact Headpin and we\'ll fix it.';}
+}
+paidReturn();
 
 // ---------- keep the game through a page refresh ----------
 function snapData(){return G&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
