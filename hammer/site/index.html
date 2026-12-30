@@ -21,6 +21,14 @@ header a{color:var(--soft);font-size:13px;margin-left:auto}
 .inp{background:#0b2545;border:1px solid var(--line);border-radius:10px;color:#fff;padding:11px 12px;font-size:16px;width:100%;box-sizing:border-box}
 #xpbar{height:10px;border-radius:5px;background:#0b2545;overflow:hidden;border:1px solid var(--line)}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3fbf6a,#F2C230);width:0}
 #leadList{margin:0;padding-left:26px;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}#leadList li{color:var(--soft)}#leadList li b{color:#fff}#leadList li.me{color:#F2C230}
+.card.wide{max-width:520px;max-height:92vh;overflow:hidden}
+#storeList{overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:52vh}
+.tabs{flex-wrap:wrap;gap:6px}.tabs button{min-height:34px;padding:6px 10px;font-size:13px}.tabs button.on{background:#fff;color:var(--navy)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#13304f}
+.item b{display:block}.item span{color:var(--soft);font-size:13px}
+.item .buy{display:flex;gap:6px;flex-shrink:0}.item .buy button,.item .buy a{min-height:36px;font-size:13px;padding:6px 10px;white-space:nowrap}
+.item .tok{background:#F2C230;color:#0B2545;border-color:#F2C230}.item a.cash{text-decoration:none;display:inline-flex;align-items:center}.item .eq.on{opacity:.7}
+.celeb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .perks{margin:0;padding-left:20px;color:#fff;display:flex;flex-direction:column;gap:4px}
 a.go.btn{display:block;text-align:center;text-decoration:none;color:#fff;padding:12px;font-size:17px;font-weight:800}
 #payov{z-index:5}
@@ -82,6 +90,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <h1>HAMMER</h1>
 <table id="board" aria-label="Scoreboard"></table>
 <a href="https://headpin.ca">Switch to Headpin</a>
+<button class="chip" id="storeHead">Store</button>
 <button class="chip" id="who">Sign in</button>
 <button class="ib" id="mus" aria-pressed="true" aria-label="Music is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
 <button class="ib" id="snd" aria-pressed="true" aria-label="Sound is on. Tap to turn it off."><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
@@ -96,7 +105,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="load" hidden>Loading the curlers...</div>
 <div class="ov" id="start">
 <div class="card">
-<div id="acctBox" class="acct"><div id="acctTxt">Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.</div><div class="row"><button id="acctGo">Sign in</button><button id="leadGo">Leaders</button></div></div>
+<div id="acctBox" class="acct"><div id="acctTxt">Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.</div><div class="row"><button id="acctGo">Sign in</button><button id="leadGo">Leaders</button><button id="storeGo">Store</button></div></div>
 <h2>Quick game</h2>
 <p>You're red. Draw your shot, let go in the green, then sweep. Every game has different ice. The computer skip plays yellow.</p>
 <span class="lbl">Ends</span>
@@ -140,6 +149,15 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <p class="lbl">Ranked by XP. You earn XP for every game, more for wins and for harder skips.</p>
 <ol id="leadList"></ol>
 <button class="go" id="leadX">Close</button>
+</div>
+</div>
+<div class="ov" id="storeov" hidden>
+<div class="card wide">
+<div class="row" style="justify-content:space-between;align-items:baseline"><h2>Store</h2><b id="storeBal"></b></div>
+<div class="row tabs" id="storeTabs"><button data-t="broom">Brooms</button><button data-t="slider">Sliders</button><button data-t="jacket">Jackets</button><button data-t="cel">Celebrations</button><button data-t="curlers">Curlers</button><button data-t="tokens">Tokens</button></div>
+<p id="storeMsg" class="lbl" style="margin:0"></p>
+<div id="storeList"></div>
+<button class="go" id="storeX">Done</button>
 </div>
 </div>
 <div class="ov" id="payov" hidden>
@@ -378,6 +396,7 @@ function endOfEnd(){
   $('hp').hidden=!over;$('endov').hidden=false;showUI();
   if(over&&ACC&&!ACC.member)setTimeout(async()=>{await accLoad();if(ACC&&!ACC.member)showPay('after');},2600);
   if(over){const base=$('endP').textContent;$('endP').textContent=base+' Saving...';saveGame().then(t=>{$('endP').textContent=base+' '+t;});}
+  if(r.team===RED)celebrate(POW.cel);
   if(over&&tot[0]>tot[1])sndPlay('crowd_roar',1);
   else if(r.team===RED)sndPlay(r.pts>=3?'crowd_roar':r.pts===2?'crowd_cheer':'crowd_clap',r.pts>=3?0.9:0.8);
   else if(r.team===YEL||over)sndPlay('crowd_clap',0.35);
@@ -453,7 +472,7 @@ function solve(tx,ty,spin,kind,vHit){
 const PACE={ok0:0.70,ok1:0.80,best:0.75,p0:0.735,p1:0.765,k:0.18};
 function setupPace(){
   // window sizes by level, as half-widths of the green and the white band (in share of the slide)
-  const L=[{g:0.08,w:0.03},{g:0.035,w:0.011},{g:0.025,w:0.008}][G&&G.lvl!=null?G.lvl:1];
+  const L0=[{g:0.08,w:0.03},{g:0.035,w:0.011},{g:0.025,w:0.008}][G&&G.lvl!=null?G.lvl:1],wb=1+((typeof POW!=='undefined'&&POW.window)||0),L={g:L0.g*wb,w:L0.w*wb}; // a better slider widens both zones
   const b=0.62+Math.random()*0.2;Object.assign(PACE,{best:b,ok0:b-L.g,ok1:b+L.g,p0:b-L.w,p1:b+L.w});
   const w=x=>(x*100).toFixed(2)+'%';
   $('pbar').innerHTML=`<i style="width:${w(PACE.ok0)};background:#3a4f6b"></i><i style="width:${w(PACE.p0-PACE.ok0)};background:#3fbf6a"></i><i style="width:${w(PACE.p1-PACE.p0)};background:#ffffff"></i><i style="width:${w(PACE.ok1-PACE.p1)};background:#3fbf6a"></i><i style="width:${w(0.98-PACE.ok1)};background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b>`;
@@ -467,7 +486,7 @@ function relShot(s,p){
   if(kind==='draw'){const A0=ICE.A;v=Math.sqrt(Math.max(0.05,s.v*s.v+2*A0*e*DRAWM));}
   else v=s.v*(1+e*0.5);
   v*=1+gauss()*0.001;
-  const gw=PACE.ok1-PACE.best,ang=gauss()*0.0004+(Math.abs(e)>gw?gauss()*(Math.abs(e)-gw)*0.02:0);
+  const gw=PACE.ok1-PACE.best,stdy=1-((typeof POW!=='undefined'&&POW.steady)||0),ang=(gauss()*0.0004+(Math.abs(e)>gw?gauss()*(Math.abs(e)-gw)*0.02:0))*stdy; // a better jacket steadies the line
   return{v,ang,m:v/s.v,e};
 }
 function paceOf(y){return(y-(HACK+0.3))/(0-(HACK+0.3));}
@@ -667,11 +686,11 @@ function frame(t){
           const r=me?relShot(s,p):null;deliver(curler.team,s.bx,me?r.v:s.v,s.spin,curler.y,me?r.ang:s.ang);}}}
   }
   if(phase==='run'&&G){
-    if(sweeping){G.stam=Math.max(0,G.stam-dt*9);$('stamI').style.width=G.stam+'%';if(!G.stam)sweepOn(false);}
+    if(sweeping){G.stam=Math.max(0,G.stam-dt*9*(1-(POW.tire||0)));$('stamI').style.width=G.stam+'%';if(!G.stam)sweepOn(false);}
     let aiSw=false;
     if(live&&live.team===YEL&&G.plan&&live.mv&&live.y<TEEF){const sp=Math.hypot(live.vx,live.vy);aiSw=live.y+sp*sp/(2*A)<G.plan.stop-0.15;}
     sweepVis=(sweeping||aiSw)&&live&&live.mv&&live.y<TEEF;
-    const sws=sweeping&&live?{s:live,f:G.stam>15?1:0.5}:aiSw&&live?{s:live,f:1}:null;
+    const sws=sweeping&&live?{s:live,f:(G.stam>15?1:0.5)*(1+(POW.sweep||0))}:aiSw&&live?{s:live,f:1}:null;
     if(live&&live.team===RED&&live.mv&&g3){
       const sp=Math.hypot(live.vx,live.vy),pred=live.y+sp*sp/(2*ICE.A),tgt=plan&&plan.kind==='draw'?plan.ty:null;
       sg(live.y>TEEF?'':tgt===null?'Skip: "It\'s heavy, let it go!"':pred<tgt-0.3?'Skip: "Hard! Sweep hard!"':pred>tgt+0.6?'Skip: "Off! Off! Leave it!"':'Skip: "Whoa, that looks good."');
@@ -843,7 +862,7 @@ async function saveGame(){
     await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
   catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
 }
-if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member)return;showPay('join');}},0);});}
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{USER=ses?ses.user:null;meLoad();storeLoad();setTimeout(async()=>{await accLoad();if(USER&&joinAfterSignIn){joinAfterSignIn=false;if(ACC&&ACC.member)return;showPay('join');}},0);});}
 meShow();
 
 // ---------- membership: one free 4-end game a week, then Hammer membership ----------
@@ -919,6 +938,129 @@ async function paidReturn(){
 }
 paidReturn();
 
+// ---------- the store: curling gear with powers, curlers, and tokens ----------
+// Paid for with HeadPin Tokens (the same wallet as Headpin) or real money through Stripe (Headpin.ca account).
+// Curlers are Headpin's bowlers: buy one in either game and it's yours in both.
+const GEAR=[
+  {id:'broom_1',slot:'broom',nm:'Rookie broom',d:'The broom every curler starts with.',free:true},
+  {id:'broom_2',slot:'broom',nm:'Club broom',d:'Sweeping works 10% better.',t:50000,usd:'$3',url:'https://buy.stripe.com/5kQ14g7Jx6b1gbU5IR4AU0s'},
+  {id:'broom_3',slot:'broom',nm:'Pro broom',d:'Sweeping works 20% better.',t:100000,usd:'$5',url:'https://buy.stripe.com/3cI5kw1l99nd3p8b3b4AU0t'},
+  {id:'broom_4',slot:'broom',nm:'Carbon broom',d:'Sweeping works 30% better. Your sweepers tire 25% slower.',t:150000,usd:'$10',url:'https://buy.stripe.com/cNifZa9RFfLBgbUefn4AU0u'},
+  {id:'broom_5',slot:'broom',nm:'Gold broom',d:'Sweeping works 40% better. Your sweepers tire 40% slower.',t:250000,usd:'$20',url:'https://buy.stripe.com/8x26oA5Bp9nd6Bk8V34AU0v'},
+  {id:'slider_1',slot:'slider',nm:'Rookie slider',d:'The slider every curler starts with.',free:true},
+  {id:'slider_2',slot:'slider',nm:'Club slider',d:'The green and white release zones are 10% wider.',t:50000,usd:'$3',url:'https://buy.stripe.com/6oUeV60h5bvl2l48V34AU0w'},
+  {id:'slider_3',slot:'slider',nm:'Pro slider',d:'The green and white release zones are 20% wider.',t:150000,usd:'$10',url:'https://buy.stripe.com/cNi4gs6Ft8j99Nwc7f4AU0x'},
+  {id:'slider_4',slot:'slider',nm:'Gold slider',d:'The green and white release zones are 30% wider.',t:250000,usd:'$20',url:'https://buy.stripe.com/3cI5kwaVJ56X8Jsgnv4AU0y'},
+  {id:'jacket_1',slot:'jacket',nm:'Rookie jacket',d:'The jacket every curler starts with.',free:true},
+  {id:'jacket_2',slot:'jacket',nm:'Club jacket',d:'Your line drifts 20% less when you miss the green.',t:50000,usd:'$3',url:'https://buy.stripe.com/eVq9AMbZN7f53p86MV4AU0z'},
+  {id:'jacket_3',slot:'jacket',nm:'Provincial jacket',d:'Your line drifts 35% less when you miss the green.',t:100000,usd:'$5',url:'https://buy.stripe.com/dRmeV66FtdDt9Nw4EN4AU0A'},
+  {id:'jacket_4',slot:'jacket',nm:'National jacket',d:'Your line drifts 50% less when you miss the green.',t:250000,usd:'$20',url:'https://buy.stripe.com/9B6eV6gg3dDt0cWb3b4AU0B'},
+  {id:'hcel_none',slot:'cel',nm:'No celebration',d:'Just the crowd.',free:true},
+  {id:'hcel_confetti',slot:'cel',nm:'Confetti',d:'Confetti bursts over the ice when you score.',t:50000,usd:'$3',url:'https://buy.stripe.com/fZucMY4xl56X8Js4EN4AU0C'},
+  {id:'hcel_fireworks',slot:'cel',nm:'Fireworks',d:'Fireworks light up the arena when you score.',t:100000,usd:'$5',url:'https://buy.stripe.com/aFa00cd3R9ndf7Q1sB4AU0D'}];
+const CURLERS=[
+  {model:'canadian_bowler',nm:'Canadian bowler',free:true},{model:'canadian_girl',nm:'Canadian girl',free:true},
+  {model:'grandma',item:'char_g',nm:'Grandma',d:'Retired, sharp-eyed and still throwing.',t:50000,usd:'$4.99',url:'https://buy.stripe.com/00w9AMd3Rbvl5xg0ox4AU0I'},
+  {model:'burly',item:'char_b',nm:'Lumberjack',d:'Big beard, bigger sweep.',t:50000,usd:'$4.99',url:'https://buy.stripe.com/3cI7sEaVJ42TbVEb3b4AU0J'},
+  {model:'genz',item:'char_z',nm:'Zoe',d:'Gen Z energy on the ice.',t:50000,usd:'$4.99',url:'https://buy.stripe.com/3cIfZa1l9fLB4tc4EN4AU0K'},
+  {model:'retro',item:'char_r',nm:'Retro Rick',d:'Old-school style, new-school shots.',t:50000,usd:'$4.99',url:'https://buy.stripe.com/00w4gs5Bp42TaRA8V34AU0L'}];
+const TOKENPACKS=[{amt:'25,000 tokens',usd:'$2.99',url:'https://buy.stripe.com/eVq3cofbZbvle3M0ox4AU0E'},{amt:'50,000 tokens',usd:'$5',url:'https://buy.stripe.com/00weV60h51UL9Nw5IR4AU0F'},
+  {amt:'120,000 tokens',usd:'$10',url:'https://buy.stripe.com/14AaEQ4xlbvl1h00ox4AU0G'},{amt:'300,000 tokens',usd:'$20',url:'https://buy.stripe.com/28E7sEfbZarhe3M1sB4AU0H'}];
+const NOPOW={sweep:0,tire:0,window:0,steady:0,cel:'hcel_none'};
+let STORE=null,POW={...NOPOW},storeTab='broom',buyArm=null;
+const fmtT=n=>Number(n||0).toLocaleString('en-CA');
+async function storeLoad(){
+  if(!SB||!USER){STORE=null;POW={...NOPOW};curlerLocks();return null;}
+  try{const {data,error}=await SB.rpc('hammer_store');if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};}catch(e){STORE=null;POW={...NOPOW};}
+  curlerLocks();return STORE;
+}
+function ownsCurler(c){return c.free||(STORE&&STORE.curlers&&STORE.curlers.includes(c.item));}
+// only the free curlers and the ones you own can be picked
+function curlerLocks(){
+  const row=$('optChar');if(!row)return;
+  row.innerHTML=CURLERS.map(c=>`<button data-v="${c.model}" class="${c.model===char?'on':''}${ownsCurler(c)?'':' lock'}">${esc(c.nm)}${ownsCurler(c)?'':' 🔒'}</button>`).join('');
+  if(!CURLERS.some(c=>c.model===char&&ownsCurler(c))){char='canadian_bowler';row.querySelector('[data-v="canadian_bowler"]').classList.add('on');}
+}
+$('optChar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CURLERS.find(x=>x.model===b.dataset.v);
+  if(c&&!ownsCurler(c)){e.stopPropagation();if(e.isTrusted)openStore('curlers');}else if(c){char=c.model;}},true);
+function cashLink(url){const q=new URLSearchParams();if(USER){q.set('client_reference_id',USER.id);if(USER.email)q.set('prefilled_email',USER.email);}return url+'?'+q.toString();}
+function storeMsg(t,bad){const m=$('storeMsg');m.textContent=t||'';m.style.color=bad?'#F2C230':'#3fbf6a';}
+async function openStore(tab){
+  if(tab)storeTab=tab;$('storeov').hidden=false;storeMsg('');
+  if(!SB){$('storeList').innerHTML='<p class="lbl">The store opens at hammer.headpin.ca.</p>';return;}
+  if(!USER){$('storeBal').textContent='';$('storeList').innerHTML='<p>Sign in to shop. Your HeadPin Tokens work here too.</p><button class="go" id="storeSign">Sign in</button>';$('storeSign').onclick=()=>{$('storeov').hidden=true;openSign();};return;}
+  $('storeList').innerHTML='<p class="lbl">Loading the store...</p>';await storeLoad();storeRender();
+}
+function storeRender(){
+  document.querySelectorAll('#storeTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===storeTab));
+  if(!STORE){$('storeList').innerHTML='<p class="lbl">The store couldn\'t load. Try again in a moment.</p>';return;}
+  $('storeBal').textContent=`Your tokens: ${fmtT(STORE.balance)}`;
+  let h='';
+  if(storeTab==='tokens'){
+    h='<p class="lbl">HeadPin Tokens work in Hammer and Headpin.</p>'+TOKENPACKS.map(p=>`<div class="item"><div><b>${p.amt}</b></div><div class="buy"><a class="btn cash" href="${cashLink(p.url)}">${p.usd}</a></div></div>`).join('');
+  }else if(storeTab==='curlers'){
+    h='<p class="lbl">Curlers are your Headpin bowlers. Buy one here or in Headpin and it\'s yours in both games.</p>'+CURLERS.map(c=>{
+      const own=ownsCurler(c),on=char===c.model;
+      return `<div class="item"><div><b>${esc(c.nm)}</b><span>${c.free?'Free for everyone.':esc(c.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Playing ✓</button>':`<button class="eq" data-curler="${c.model}">Play as</button>`)
+        :`<button class="tok" data-char="${c.item}">${fmtT(c.t)} tokens</button><a class="btn cash" href="${cashLink(c.url)}">${c.usd}</a>`}</div></div>`;}).join('');
+  }else{
+    const g=STORE.gear||{},owned=STORE.owned||[];
+    h=GEAR.filter(x=>x.slot===storeTab).map(x=>{
+      const own=x.free||owned.includes(x.id),on=g[x.slot]===x.id;
+      return `<div class="item"><div><b>${esc(x.nm)}</b><span>${esc(x.d)}</span></div><div class="buy">${own?(on?'<button class="eq on" disabled>Using ✓</button>':`<button class="eq" data-slot="${x.slot}" data-id="${x.id}">Use</button>`)
+        :`<button class="tok" data-buy="${x.id}">${fmtT(x.t)} tokens</button><a class="btn cash" href="${cashLink(x.url)}">${x.usd}</a>`}</div></div>`;}).join('');
+  }
+  $('storeList').innerHTML=h;
+}
+$('storeTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;storeTab=b.dataset.t;storeMsg('');storeRender();});
+$('storeList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  // token buys need a second tap, so nobody spends by accident
+  if(b.dataset.buy||b.dataset.char){
+    const key=b.dataset.buy||b.dataset.char;
+    if(buyArm!==key){buyArm=key;b.textContent='Tap again to buy';setTimeout(()=>{if(buyArm===key){buyArm=null;storeRender();}},3500);return;}
+    buyArm=null;b.disabled=true;b.textContent='Buying...';
+    try{
+      if(b.dataset.buy){const {data,error}=await SB.rpc('hammer_buy',{item:key});if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};
+        const it=GEAR.find(x=>x.id===key);storeMsg(`You bought the ${it.nm}! Tap Use to put it on.`);}
+      else{const {error}=await SB.rpc('store_buy',{item:key});if(error)throw error;await storeLoad();curlerLocks();const c=CURLERS.find(x=>x.item===key);storeMsg(`${c.nm} is yours, in Hammer and Headpin.`);}
+    }catch(err){storeMsg((err&&err.message)||'That didn\'t work. Try again.',true);await storeLoad();}
+    storeRender();return;
+  }
+  if(b.dataset.slot){b.disabled=true;try{const {data,error}=await SB.rpc('hammer_equip',{slot:b.dataset.slot,val:b.dataset.id});if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};storeMsg('Ready for your next game.');}
+    catch(err){storeMsg((err&&err.message)||'That didn\'t work. Try again.',true);}storeRender();return;}
+  if(b.dataset.curler){char=b.dataset.curler;try{const o=JSON.parse(localStorage.getItem('hammer-opts')||'{}');o.optChar=char;localStorage.setItem('hammer-opts',JSON.stringify(o));}catch(_){}
+    curlerLocks();storeMsg('You\'ll play as '+CURLERS.find(x=>x.model===char).nm+'.');storeRender();}
+});
+$('storeX').onclick=()=>{$('storeov').hidden=true;};
+$('storeov').addEventListener('click',e=>{if(e.target.id==='storeov')$('storeov').hidden=true;});
+$('storeGo').onclick=()=>openStore();$('storeHead').onclick=()=>openStore();
+// back from a Stripe purchase: wait for it to land, then show the store
+async function boughtReturn(){
+  if(!/[?&]bought=1/.test(location.search))return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  const before=JSON.stringify(STORE&&[STORE.owned,STORE.curlers,STORE.balance]);
+  storeTab='broom';$('storeov').hidden=false;$('storeList').innerHTML='<p>Thanks! Adding your purchase...</p>';
+  for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,3000));if(!USER)continue;await storeLoad();const now=JSON.stringify(STORE&&[STORE.owned,STORE.curlers,STORE.balance]);if(STORE&&now!==before&&i>0)break;}
+  storeRender();storeMsg('Your purchase is in. Thanks for supporting Hammer!');
+}
+boughtReturn();
+// celebrations when you score an end
+function celebrate(kind){
+  if(!kind||kind==='hcel_none')return;
+  const c=document.createElement('canvas');c.className='celeb';$('stage').appendChild(c);
+  const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);
+  const W=r.width,H=r.height,P=[],cols=['#C8102E','#F2C230','#ffffff','#5DB2F0','#3fbf6a'];
+  const burst=(bx,by,n,sp)=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=sp*(0.4+Math.random());P.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(kind==='hcel_confetti'?sp*0.6:0),c:cols[i%cols.length],l:1,sz:3+Math.random()*4,r:Math.random()*6});}};
+  if(kind==='hcel_confetti'){burst(W*0.2,H*0.9,90,9);burst(W*0.8,H*0.9,90,9);}else{burst(W*0.3,H*0.35,70,5);setTimeout(()=>burst(W*0.7,H*0.3,70,5),400);setTimeout(()=>burst(W*0.5,H*0.2,90,6),800);}
+  let t0=performance.now();
+  (function tick(t){const dt=Math.min(0.05,(t-t0)/1000);t0=t;x.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=(kind==='hcel_confetti'?9:4)*dt*10;p.x+=p.vx*dt*30;p.y+=p.vy*dt*30;p.l-=dt*(kind==='hcel_confetti'?0.35:0.6);p.r+=dt*8;
+      if(p.l<=0)continue;x.globalAlpha=Math.max(0,p.l);x.fillStyle=p.c;
+      if(kind==='hcel_confetti'){x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillRect(-p.sz/2,-p.sz,p.sz,p.sz*2);x.restore();}else{x.beginPath();x.arc(p.x,p.y,p.sz*0.6,0,7);x.fill();}}
+    if(P.some(p=>p.l>0))requestAnimationFrame(tick);else c.remove();})(t0);
+}
+
 // ---------- keep the game through a page refresh ----------
 function snapData(){return G&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
 function save(){try{if(window.claude?.hot)window.claude.hot.snapshot(snapData);else localStorage.setItem('hammer-game',JSON.stringify(snapData()));}catch(e){}}
@@ -929,7 +1071,7 @@ function boot(d){
   drawBoard();
 }
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else if(window.claude?.hot)boot(window.claude.hot.data??{});else{let d={};try{d=JSON.parse(localStorage.getItem('hammer-game')||'{}');}catch(e){}boot(d);}
-window.__hammer={get ICE(){return ICE},get plan(){return plan},get curlerY(){return curler&&curler.y},paceOf,get live(){return live||lastLive},get G(){return G},get phase(){return phase},deliver,aiShot,score,boot,get g3(){return g3},solve,launch,step,relShot,PACE,set ICEx(v){ICE=v},SND,saveGame};
+window.__hammer={get ICE(){return ICE},get plan(){return plan},get curlerY(){return curler&&curler.y},paceOf,get live(){return live||lastLive},get G(){return G},get phase(){return phase},deliver,aiShot,score,boot,get g3(){return g3},solve,launch,step,relShot,PACE,set ICEx(v){ICE=v},SND,saveGame,get POW(){return POW},celebrate};
 }
 </script>
 </body>
