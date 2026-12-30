@@ -27,8 +27,8 @@ header .ib{width:34px;height:34px}header .chip{max-width:130px}
 .inp{background:#0b2545;border:1px solid var(--line);border-radius:10px;color:#fff;padding:11px 12px;font-size:16px;width:100%;box-sizing:border-box}
 #xpbar{height:10px;border-radius:5px;background:#0b2545;overflow:hidden;border:1px solid var(--line)}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3fbf6a,#F2C230);width:0}
 #leadList{margin:0;padding-left:26px;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}#leadList li{color:var(--soft)}#leadList li b{color:#fff}#leadList li.me{color:#F2C230}#leadList li.hd{list-style:none;margin:6px 0 0 -20px;color:#fff}
-.card.wide{max-width:520px;max-height:92vh;overflow:hidden}
-#storeList{overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:52vh}
+.card.wide{max-width:520px;max-height:100%;overflow:hidden}
+#storeList{overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:52vh;flex-shrink:1;min-height:0}
 .tabs{flex-wrap:wrap;gap:6px}.tabs button{min-height:34px;padding:6px 10px;font-size:13px}.tabs button.on{background:#fff;color:var(--navy)}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#13304f}
 .item .pic{width:64px;height:64px;border-radius:10px;flex-shrink:0;background:#13304f;object-fit:cover}.item .txt{flex:1;min-width:0}
@@ -36,7 +36,7 @@ header .ib{width:34px;height:34px}header .chip{max-width:130px}
 .item .buy{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.item .buy button,.item .buy a{min-height:36px;font-size:13px;padding:6px 10px;white-space:nowrap}
 .item .tok{background:#F2C230;color:#0B2545;border-color:#F2C230}.item a.cash{text-decoration:none;display:inline-flex;align-items:center}.item .eq.on{opacity:.7}
 .celeb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
-.card.start{gap:14px;max-width:400px;max-height:94vh;overflow:auto}
+.card.start{gap:14px;max-width:400px}
 .hello{display:flex;gap:12px;align-items:center}.hello>div{flex:1;min-width:0}
 .hello img{width:58px;height:58px;border-radius:14px;object-fit:cover;background:#13304f;border:1px solid var(--line);flex-shrink:0}
 .hello b{display:block;font-family:'Barlow Condensed',Inter,sans-serif;font-size:28px;line-height:1.05}.hello span{color:var(--soft);font-size:14px}
@@ -110,7 +110,8 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 #stam{height:8px;border-radius:4px;background:#0d2647;overflow:hidden}
 #stam i{display:block;height:100%;background:#5DB2F0;width:100%}
 .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,37,69,.72);padding:16px}
-.card{background:var(--navy);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--navy);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.card>*{flex-shrink:0}
 .card h2{margin:0;font-size:34px;line-height:1.05}
 .card p{margin:0;color:var(--soft)}
 [hidden]{display:none!important}
