@@ -192,7 +192,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div class="card">
 <h2 id="payT">Keep playing?</h2>
 <p id="payP"></p>
-<ul class="perks"><li>Play every end, every day</li><li>8-end games</li><li>XP and the leaderboard on every game</li></ul>
+<ul class="perks"><li>Real games against the computer skip</li><li>4-end and 8-end games</li><li>XP and the Hammer leaderboard</li><li>Ranked play and prizes, coming soon</li></ul>
 <p id="payNote" class="lbl"></p>
 <a class="go btn" id="payGo" href="#">Join Hammer</a>
 <p id="payNext" class="lbl"></p>
@@ -363,9 +363,11 @@ function aiShot(){
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*Math.PI*Math.random());}
 
 // ---------- game flow ----------
-const thrower=()=>(G.first+G.n)%2;
-function newGame(ends,lvl,mode){
-  G={ends,lvl,mode,end:1,scores:[[],[]],hammer:Math.random()<.5?RED:YEL,stones:[],n:0,stam:100};
+// practice (free, no account needed): 4 ends, 8 stones an end, all yours, no opponent; nothing is saved or ranked
+const thrower=()=>G.practice?RED:(G.first+G.n)%2;
+const STONES=()=>G&&G.practice?8:16;
+function newGame(ends,lvl,mode,practice){
+  G={ends:practice?4:ends,lvl,mode,practice:!!practice,end:1,scores:[[],[]],hammer:practice?RED:(Math.random()<.5?RED:YEL),stones:[],n:0,stam:100};
   try{gearLook();}catch(e){}
   const sp=[['keen',0.93],['normal',1],['heavy',1.07]][Math.floor(Math.random()*3)],sw=[['straight',0.85],['normal',1],['swingy',1.2]][Math.floor(Math.random()*3)];
   G.ice={A:A*sp[1],K:K*sw[1],label:sp[0]+' speed, '+sw[0]+' curl'};
@@ -375,15 +377,16 @@ function newGame(ends,lvl,mode){
 function startEnd(firstEnd){
   G.stones=[];G.n=0;G.first=1-G.hammer;G.stam=100;
   if(G.end>1)G.ice.K*=1.03;ICE=G.ice;$('icel').textContent='Ice: '+G.ice.label+(G.end>1?', pebble wearing':'');
-  say((firstEnd?(G.hammer===RED?'You win the coin toss and take the hammer. ':'The Rivals win the coin toss and take the hammer. '):'')+`End ${G.end}.`);
+  if(G.practice)say(`Practice end ${G.end} of 4. Just you and the ice: throw all 8 stones.`);
+  else say((firstEnd?(G.hammer===RED?'You win the coin toss and take the hammer. ':'The Rivals win the coin toss and take the hammer. '):'')+`End ${G.end}.`);
   nextStone();
 }
 function nextStone(){
   save();drawBoard();
-  if(G.n>=16){endOfEnd();return;}
+  if(G.n>=STONES()){endOfEnd();return;}
   live=null;sweeping=false;lastLive=null;lastCurler=null;
   if(thrower()===RED){phase='aim';cam.goal=BACK+0.7;shotLine=null;plan=null;showUI();tgt=null;plan=null;showPower();
-    say(`Stone ${Math.floor(G.n/2)+1} of 8${G.n===15?' (last one)':''}. Tap where it should stop, or tap a stone to hit it.${G.n<5?' Free guard zone is on.':''}`);}
+    say(G.practice?`Practice stone ${G.n+1} of 8. Tap where it should stop, or tap a stone to hit it.`:`Stone ${Math.floor(G.n/2)+1} of 8${G.n===15?' (last one)':''}. Tap where it should stop, or tap a stone to hit it.${G.n<5?' Free guard zone is on.':''}`);}
   else{phase='ai';showUI();cam.goal=BACK+0.7;say('The Rivals\' skip is reading the house...');
     setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),600);},400);}
 }
@@ -402,6 +405,18 @@ function deliver(team,bx,v,spin,yRel,ang){
   phase='run';showUI();drawBoard();
   if(team===RED)say(`${zone(v)} weight, ${spin>0?'in-turn':'out-turn'}. Sweep!`);else say(`Rivals throw ${zone(v).toLowerCase()} weight.`);
 }
+// the end of a practice end: how many of your stones finished in the house
+function practiceEnd(){
+  const n=G.stones.filter(s=>s.in&&s.team===RED&&Math.hypot(s.x,s.y-TEEF)<=HOUSE+R).length;
+  G.scores[RED].push(n);G.scores[YEL].push(0);
+  const tot=G.scores[RED].reduce((a,b)=>a+b,0),over=G.end>=4;
+  phase=over?'over':'endcard';drawBoard();save();
+  $('endT').textContent=over?'Practice done':`Practice end ${G.end}`;
+  $('endP').textContent=`${n} of your 8 stones finished in the house.`+(over?` ${tot} in the house over 4 ends.`:'')+(over&&!(ACC&&ACC.member)?' Members play real games against the computer skip.':'');
+  $('next').textContent=over?'Practice again':'Next end';$('hp').hidden=!over;$('endov').hidden=false;showUI();
+  if(n>0){celebrate(POW.cel);sndPlay(n>=4?'crowd_cheer':'crowd_clap',0.6);}
+  if(over&&ACC&&!ACC.member)setTimeout(()=>showPay('after'),2200);
+}
 function finishThrow(){
   phase='wait';
   const r=settle(G.stones,live,snap,G.n);
@@ -412,6 +427,7 @@ function finishThrow(){
   setTimeout(nextStone,r.note?1800:900);
 }
 function endOfEnd(){
+  if(G.practice)return practiceEnd();
   const r=score(G.stones);
   for(const t of[RED,YEL])G.scores[t].push(r.team===t?r.pts:0);
   let txt;
@@ -549,10 +565,10 @@ const val=id=>$(id).querySelector('.on').dataset.v;
 try{const p=JSON.parse(localStorage.getItem('hammer-opts')||'{}');for(const[k,v]of Object.entries(p)){const b=$(k)?.querySelector(`[data-v="${v}"]`);if(b)b.click();}}catch(e){}
 $('play').onclick=async()=>{
   const o={optEnds:val('optEnds'),optLvl:val('optLvl'),optMode:val('optMode'),optChar:val('optChar')};
-  if(typeof canStart==='function'){const ok=await canStart(+o.optEnds);if(!ok)return;}
+  let how='game';if(typeof canStart==='function'){how=await canStart(+o.optEnds);if(!how)return;}
   try{localStorage.setItem('hammer-opts',JSON.stringify(o));}catch(e){}
   $('start').hidden=true;char=o.optChar;
-  loadCast().then(()=>newGame(+o.optEnds,+o.optLvl,o.optMode));
+  loadCast().then(()=>newGame(+o.optEnds,+o.optLvl,o.optMode,how==='practice'));
 };
 function say3dFail(why){const n=$('note3d');n.textContent='The 3D curlers couldn\'t load here ('+why+'), so this game uses the top-down view.';n.hidden=false;}
 async function loadCast(){
@@ -584,9 +600,9 @@ function showUI(){
   $('sweepBox').hidden=!(phase==='run'&&live&&live.team===RED);
 }
 // rocks per team: how many each side has thrown this end, and how many are still waiting by the hack
-function thrownBy(t,n){let c=0;for(let i=0;i<n;i++)if((G.first+i)%2===t)c++;return c;}
+function thrownBy(t,n){if(G.practice)return t===RED?n:0;let c=0;for(let i=0;i<n;i++)if((G.first+i)%2===t)c++;return c;}
 function rockPark(){
-  const busy=phase==='aislide'||phase==='slide'||phase==='run',me=G.n<16?thrower():-1;
+  const busy=phase==='aislide'||phase==='slide'||phase==='run',me=G.n<STONES()?thrower():-1;
   return[RED,YEL].map(t=>{const th=thrownBy(t,G.n),cur=busy&&me===t?1:0,gone=phase==='run'&&me===t?1:0;
     const inPlay=G.stones.filter(s=>s.in&&s.team===t).length;
     return{left:8-th-cur,out:Math.max(0,th+gone-inPlay)};});
@@ -595,10 +611,10 @@ function drawBoard(){
   const b=$('board');if(!G){b.innerHTML='';return;}
   const n=Math.max(G.ends,G.scores[0].length);
   let h='<tr><td class="t"></td><td class="rk">Rocks</td>'+Array.from({length:n},(_,i)=>`<td>${i+1}</td>`).join('')+'<td>T</td></tr>';
-  for(const t of[RED,YEL]){
+  for(const t of(G.practice?[RED]:[RED,YEL])){
     const tot=G.scores[t].reduce((x,y)=>x+y,0);
-    h+=`<tr class="${phase!=='menu'&&G.n<16&&thrower()===t?'on':''}"><td class="t"><span class="dot" style="background:${COL[t]}"></span>${NAME[t]}${G.hammer===t?'<span class="hm">H</span>':''}</td>`+
-      (()=>{const th=Math.min(8,thrownBy(t,G.n)+(phase==='run'&&G.n<16&&thrower()===t?1:0));return`<td class="rk" title="${8-th} left to throw, ${th} thrown">`+Array.from({length:8},(_,i)=>`<i class="${i<8-th?'':'u'}" style="--c:${COL[t]}"></i>`).join('')+`<small>${8-th}</small></td>`;})()+
+    h+=`<tr class="${phase!=='menu'&&G.n<STONES()&&thrower()===t?'on':''}"><td class="t"><span class="dot" style="background:${COL[t]}"></span>${NAME[t]}${G.hammer===t?'<span class="hm">H</span>':''}</td>`+
+      (()=>{const th=Math.min(8,thrownBy(t,G.n)+(phase==='run'&&G.n<STONES()&&thrower()===t?1:0));return`<td class="rk" title="${8-th} left to throw, ${th} thrown">`+Array.from({length:8},(_,i)=>`<i class="${i<8-th?'':'u'}" style="--c:${COL[t]}"></i>`).join('')+`<small>${8-th}</small></td>`;})()+
       Array.from({length:n},(_,i)=>`<td>${G.scores[t][i]??''}</td>`).join('')+`<td><b>${tot}</b></td></tr>`;
   }
   b.innerHTML=h;
@@ -904,6 +920,7 @@ $('leadGo').onclick=openLead;$('meLead').onclick=()=>{$('meov').hidden=true;open
 // saves a finished game; returns a line for the end card
 async function saveGame(){
   if(!SB||!USER||!G)return'Sign in to save this game and earn XP.';
+  if(G.practice)return'';
   try{const {data,error}=await SB.rpc('hammer_game_done',{lvl:G.mode==='simple'?0:G.lvl,ends_planned:G.ends,mine:G.scores[RED],theirs:G.scores[YEL],curler:char});if(error)throw error;
     await meLoad();return`+${data.xp} XP saved.${data.level_up?` Level up! You're now level ${data.level}.`:''}`;}
   catch(e){return e&&e.message&&/already saved/.test(e.message)?'This game was already saved.':'Your game couldn\'t be saved this time.';}
@@ -929,32 +946,26 @@ function accShow(){
   eight.classList.toggle('lock',!mem);eight.textContent=mem?'8 ends':'8 ends 🔒';
   if(!mem&&eight.classList.contains('on')){eight.classList.remove('on');$('optEnds').querySelector('[data-v="4"]').classList.add('on');}
   let line=$('accLine');if(!line){line=document.createElement('div');line.id='accLine';$('acctTxt').after(line);}
-  const fpw=ACC.free_per_week==null?1:ACC.free_per_week,fw=fpw===1?'One 4-end game, free every week.':fpw+' free 4-end games every week.';
   line.innerHTML=(ACC.notice?`<div class="notice">${esc(ACC.notice)}</div>`:'')+(ACC.closed?'<span class="used">Hammer is closed for a short break.</span> Try again soon.':mem?'<span class="free">Hammer member.</span> Play as much as you like.'
-    :fpw===0?'<span class="used">Free games are paused right now.</span> <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to play.'
-    :ACC.free_left?`<span class="free">Your free game${fpw>1?'s are':' is'} ready.</span> ${fw}`
-    :`<span class="used">You've played your free game this week.</span> Next free game: ${esc(dayName(ACC.next_free))}. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a>`);
-  const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('used');};
+    :`<span class="free">Free practice, any time.</span> 4 ends on your own to get the feel. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to play real games.`);
+  const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('join');};
+  $('play').textContent=mem?'Play':'Practice';stShow();
 }
-// checks before a game starts; shows the join pop-up when the player can't play
+// before a game: members play a real game against the computer; everyone else gets free practice (4 ends, no opponent)
 async function canStart(ends){
-  if(!SB)return true;
+  if(!SB)return 'game';
   if(!ACC)await accLoad();
   if(ACC&&ACC.closed){say('Hammer is closed for a short break. Try again soon.');return false;}
-  if(ACC&&ACC.member)return true;
-  if(ends!==4){showPay('eight');return false;}
-  try{const {data,error}=await SB.rpc('hammer_start',{device:DEVICE,ends:4});if(error)throw error;
-    if(data&&data.ok){await accLoad();return true;}
-    if(data&&data.why==='closed'){say('Hammer is closed for a short break. Try again soon.');await accLoad();return false;}
-    showPay(data&&data.why==='members'?'eight':'used');return false;}
-  catch(e){return true;} // if the check can't run, don't stop someone from playing
+  if(ACC&&ACC.member)return 'game';
+  try{SB.rpc('hammer_start',{device:DEVICE,ends:4}).then(()=>{},()=>{});}catch(e){}
+  return 'practice';
 }
 function payLink(base){
   const q=new URLSearchParams();if(USER){q.set('client_reference_id',USER.id);if(USER.email)q.set('prefilled_email',USER.email);}
   return base+'?'+q.toString();
 }
 function showPay(why){
-  $('payT').textContent=why==='after'?'Good game! Want to keep playing?':why==='eight'?'8-end games are for members':why==='used'?'Your free game this week is used':'Join Hammer';
+  $('payT').textContent=why==='after'?'Ready for a real game?':why==='eight'?'8-end games are for members':'Play real games';
   const hp=ACC&&ACC.headpin_member,go=$('payGo');
   $('payov').querySelector('.perks').hidden=false;go.hidden=false;$('payX').textContent='Not now';
   if(!USER){
@@ -970,7 +981,7 @@ function showPay(why){
     $('payNote').textContent='Billed monthly by Stripe. Cancel any time. Headpin members pay $2.';
     go.textContent='Join Hammer for $2.99/month';go.onclick=null;go.href=payLink(PAY_FULL);
   }
-  $('payNext').textContent=ACC&&!ACC.member&&ACC.next_free?`Or wait for your next free game on ${dayName(ACC.next_free)}.`:'';
+  $('payNext').textContent=ACC&&!ACC.member?'You can keep practising for free any time.':'';
   $('payov').hidden=false;
 }
 $('payX').onclick=()=>{$('payov').hidden=true;};
@@ -1141,7 +1152,7 @@ function celebrate(kind){
 function stShow(){
   try{const lv={0:'Easy skip',1:'Club skip',2:'Expert skip'}[val('optLvl')],md=val('optMode')==='simple'?'Automatic release':'You time the release';
     const c=CURLERS.find(x=>x.model===char)||CURLERS[0];
-    $('stSum').textContent=`${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
+    $('stSum').textContent=(ACC&&!ACC.member&&SB)?`Practice · 4 ends · no opponent · ${c.nm} · ${md}`:`${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
 }
 $('stEdit').onclick=()=>{const o=$('stOpts');o.hidden=!o.hidden;$('stEdit').textContent=o.hidden?'Change':'Done';};
 $('howGo').onclick=()=>{$('stHow').hidden=!$('stHow').hidden;};
