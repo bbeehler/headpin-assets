@@ -758,7 +758,8 @@ sndButtons();
 // functions (hammer_game_done etc.), which check each result; the page can't write anything else.
 const SBCFG={url:'https://qczccmwfmpcaupxgbees.supabase.co',key:'sb_publishable_fcm54zYEZ1BrYoBGfckHxQ_FnWInfTf'};
 let SB=null,ME=null,USER=null;
-try{SB=window.supabase?window.supabase.createClient(SBCFG.url,SBCFG.key,{auth:{storageKey:'hammer-auth',persistSession:true,autoRefreshToken:true}}):null;}catch(e){SB=null;}
+const LIVE=!!window.HASSET||location.hostname==='localhost';
+try{SB=LIVE&&window.supabase?window.supabase.createClient(SBCFG.url,SBCFG.key,{auth:{storageKey:'hammer-auth',persistSession:true,autoRefreshToken:true}}):null;}catch(e){SB=null;}
 async function meLoad(){
   if(!SB||!USER){ME=null;meShow();return;}
   try{const {data,error}=await SB.rpc('hammer_me');if(error)throw error;ME=data;}catch(e){ME=null;}
@@ -767,7 +768,7 @@ async function meLoad(){
 function meName(){return ME&&ME.name?ME.name:USER&&USER.email?USER.email.split('@')[0]:'You';}
 function meShow(){
   const who=$('who');
-  if(!SB){who.hidden=true;$('acctBox').hidden=true;return;}
+  if(!SB){who.hidden=true;$('acctGo').hidden=true;$('leadGo').hidden=true;$('acctTxt').innerHTML='To sign in, save XP and see the leaderboard, play at <a href="https://hammer.headpin.ca" target="_blank" rel="noopener" style="color:#F2C230">hammer.headpin.ca</a>.';return;}
   if(!USER){who.textContent='Sign in';$('acctTxt').textContent='Sign in with your Headpin account to earn XP and get on the Hammer leaderboard.';$('acctGo').hidden=false;return;}
   const lv=ME?ME.level:1;who.textContent=`${meName()} · Lv ${lv}`;$('acctGo').hidden=true;
   $('acctTxt').innerHTML=ME?`Signed in as <b>${esc(meName())}</b>. Level ${ME.level}, ${ME.xp.toLocaleString()} XP. Record ${ME.wins}–${ME.losses}${ME.rank?`, #${ME.rank} on the leaderboard`:''}.`:`Signed in as <b>${esc(meName())}</b>.`;
