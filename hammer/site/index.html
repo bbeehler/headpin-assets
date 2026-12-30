@@ -1314,6 +1314,35 @@ $('pracJoin').onclick=async()=>{
 };
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SB&&G&&G.practice&&phase!=='menu')accLoad();});
+// ---------- updates: when a new version of Hammer goes live, every open game reloads at the next safe moment ----------
+// The worker writes the live version into BUILD_ID and answers /hammer/version. Your game is saved and comes back after the reload.
+const BUILD_ID='__HAMMER_BUILD__',UPD={want:false,busy:false};
+async function updCheck(){
+  if(UPD.want||BUILD_ID.charAt(0)==='_')return;
+  try{const r=await fetch('/hammer/version',{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&typeof j.build==='string'&&j.build&&j.build!==BUILD_ID){UPD.want=true;updTry();}}catch(e){}
+}
+function updSafe(){ // never mid-throw, while the computer or the server is working, in a pop-up, or while typing
+  try{if(document.hidden&&!(G&&G.ranked&&!['endcard','over','menu'].includes(phase)))return true;
+    const ok=G&&G.ranked?['endcard','over','menu']:['menu','aim','endcard','over'];
+    if(!ok.includes(phase))return false;
+    if(G&&G.ranked&&(RK.queue&&RK.queue.length||RK.pend&&phase==='aim'))return false;
+    for(const o of document.querySelectorAll('.ov'))if(!o.hidden&&o.id!=='start'&&o.id!=='endov')return false;
+    const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'))return false;
+    return true;}catch(e){return true;}
+}
+function updTry(){
+  if(!UPD.want||UPD.busy||!updSafe())return;
+  try{const t=+sessionStorage.getItem('hammer.updAt')||0;if(Date.now()-t<120000)return;sessionStorage.setItem('hammer.updAt',String(Date.now()));}catch(e){} // at most one reload every 2 minutes
+  UPD.busy=true;try{save();}catch(e){}
+  if(document.hidden){location.reload();return;}
+  const t=document.createElement('div');t.textContent='Hammer was just updated. Loading the new version…';
+  t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:#F2C230;color:#0B2545;font-weight:800;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:90vw;text-align:center';
+  document.body.appendChild(t);setTimeout(()=>location.reload(),1500);
+}
+setTimeout(updCheck,15000);setInterval(updCheck,60000);setInterval(updTry,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck();});window.addEventListener('focus',updCheck);
+window.__upd={UPD,updCheck,updSafe,updTry};
+
 // ---------- keep the game through a page refresh ----------
 function snapData(){return G&&!G.ranked&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
 addEventListener('pagehide',()=>{try{save();}catch(e){}});
