@@ -260,7 +260,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div class="card">
 <h2 id="payT">Keep playing?</h2>
 <p id="payP"></p>
-<ul class="perks"><li>Real games against the computer skip</li><li>Quick 4-end games, with an extra end if it's tied</li><li>XP and the Hammer leaderboard</li><li>Ranked play and prizes, coming soon</li></ul>
+<ul class="perks"><li>Real games against the computer skip</li><li>Quick 4-end games, 5 stones each an end</li><li>XP and the Hammer leaderboard</li><li>Ranked play and prizes, coming soon</li></ul>
 <p id="payNote" class="lbl"></p>
 <a class="go btn" id="payGo" href="#">Join Hammer</a>
 <p id="payNext" class="lbl"></p>
@@ -480,7 +480,7 @@ function evalPos(st,team,left){
   return v;
 }
 function aiShot(){
-  const team=YEL,n=G.n,left=15-n;
+  const team=YEL,n=G.n,left=STONES()-1-n;
   const f=Math.min(1,G.n/6+(G.end-1)*0.5),est={A:NOM.A+(ICE.A-NOM.A)*f,K:NOM.K+(ICE.K-NOM.K)*f};
   let best=null;
   const tryShot=(bx,v,spin)=>{
@@ -497,11 +497,12 @@ function aiShot(){
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*Math.PI*Math.random());}
 
 // ---------- game flow ----------
-// practice (free, no account needed): 4 ends, 8 stones an end, all yours, no opponent; nothing is saved or ranked
 const thrower=()=>G.practice?RED:(G.first+G.n)%2;
-const STONES=()=>G&&G.practice?8:16;
+// an end is 5 stones each (10 in all); solo practice is 5 stones. A game saved before this change has no 'per' and keeps its 8 each.
+const STONES=()=>G&&G.per?G.per:(G&&G.practice?8:16);
+const EACH=()=>G&&G.practice?STONES():STONES()/2;
 function newGame(ends,lvl,mode,practice){
-  G={ends:practice?4:ends,lvl,mode,practice:!!practice,end:1,scores:[[],[]],hammer:practice?RED:(Math.random()<.5?RED:YEL),stones:[],n:0,stam:100};
+  G={per:practice?5:10,ends:practice?4:ends,lvl,mode,practice:!!practice,end:1,scores:[[],[]],hammer:practice?RED:(Math.random()<.5?RED:YEL),stones:[],n:0,stam:100};
   try{gearLook();}catch(e){}
   const sp=[['keen',0.93],['normal',1],['heavy',1.07]][Math.floor(Math.random()*3)],sw=[['straight',0.85],['normal',1],['swingy',1.2]][Math.floor(Math.random()*3)];
   G.ice={A:A*sp[1],K:K*sw[1],label:sp[0]+' speed, '+sw[0]+' curl'};
@@ -511,7 +512,7 @@ function newGame(ends,lvl,mode,practice){
 function startEnd(firstEnd){
   G.stones=[];G.n=0;G.first=1-G.hammer;G.stam=100;
   if(G.end>1)G.ice.K*=1.03;ICE=G.ice;$('icel').textContent='Ice: '+G.ice.label+(G.end>1?', pebble wearing':'');
-  if(G.practice)say(`Practice end ${G.end} of 4. Just you and the ice: throw all 8 stones.`);
+  if(G.practice)say(`Practice end ${G.end} of 4. Just you and the ice: throw all ${EACH()} stones.`);
   else say((firstEnd?(G.hammer===RED?'You win the coin toss and take the hammer. ':`${NAME[YEL]} wins the coin toss and takes the hammer. `):'')+`End ${G.end}.`);
   nextStone();
 }
@@ -522,9 +523,9 @@ function nextStone(){
   if(G.n>=STONES()){endOfEnd();return;}
   live=null;sweeping=false;lastLive=null;lastCurler=null;
   if(thrower()===RED){phase='aim';cam.goal=BACK+0.7;shotLine=null;plan=null;showUI();tgt=null;plan=null;showPower();
-    {const k=G.practice?G.n+1:Math.floor(G.n/2)+1,first=G.end===1&&k===1,hit=G.stones.some(s=>s.in);say(`${G.practice?'Practice stone':'Stone'} ${k} of 8${!G.practice&&G.n===15?' · your last':''}. `+(first?'Tap where your stone should stop, or tap a stone to hit it.':`Tap to call the shot${hit?' or tap a stone to hit it':''}.`)+(!G.practice&&G.n<5?' Free guard zone.':''));}}
+    {const k=G.practice?G.n+1:Math.floor(G.n/2)+1,first=G.end===1&&k===1,hit=G.stones.some(s=>s.in);say(`${G.practice?'Practice stone':'Stone'} ${k} of ${EACH()}${!G.practice&&k===EACH()?' · your last':''}. `+(first?'Tap where your stone should stop, or tap a stone to hit it.':`Tap to call the shot${hit?' or tap a stone to hit it':''}.`)+(!G.practice&&G.n<5?' Free guard zone.':''));}}
   else{phase='ai';showUI();cam.goal=BACK+0.7;say(`${NAME[YEL]}'s skip is reading the house…`);
-    setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),600);},400);}
+    setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),250);},150);}
 }
 function startAuto(team,s){
   if(G&&G.quit)return;
@@ -549,7 +550,7 @@ function practiceEnd(){
   const tot=G.scores[RED].reduce((a,b)=>a+b,0),over=G.end>=4;
   phase=over?'over':'endcard';drawBoard();save();
   $('endT').textContent=over?'Practice done':`Practice end ${G.end}`;
-  $('endP').textContent=`${n} of your 8 stones finished in the house.`+(over?` ${tot} in the house over 4 ends.`:'')+(over&&!(ACC&&ACC.member)?' Members play real games against the computer skip.':'');
+  $('endP').textContent=`${n} of your ${EACH()} stones finished in the house.`+(over?` ${tot} in the house over 4 ends.`:'')+(over&&!(ACC&&ACC.member)?' Members play real games against the computer skip.':'');
   $('next').textContent=over?'Practice again':'Next end';$('hp').hidden=!over;$('endov').hidden=false;showUI();
   if(n>0){celebrate(POW.cel);sndPlay(n>=4?'crowd_cheer':'crowd_clap',0.6);}
   if(over&&ACC&&!ACC.member)setTimeout(()=>showPay('after'),2200);
@@ -557,18 +558,21 @@ function practiceEnd(){
 function finishThrow(){
   phase='wait';
   const r=settle(G.stones,live,snap,G.n);
-  try{if(G.n<15&&live&&live.team===RED){const gone=G.stones.filter(x=>x.team===YEL&&!x.in&&snap.some(o=>o.id===x.id&&o.in)).length;if(gone)sndPlay(gone>1?'crowd_cheer':'crowd_clap',gone>1?0.8:0.55);}}catch(e){}
+  try{if(G.n<STONES()-1&&live&&live.team===RED){const gone=G.stones.filter(x=>x.team===YEL&&!x.in&&snap.some(o=>o.id===x.id&&o.in)).length;if(gone)sndPlay(gone>1?'crowd_cheer':'crowd_clap',gone>1?0.8:0.55);}}catch(e){}
   G.stones=G.stones.filter(s=>s.in);
   const wasRed=live&&live.team===RED;
   G.n++;lastLive=live;live=null;sweeping=false;$('sweep').classList.remove('on');
   if(r.note)say(r.note);
   if(G.ranked){if(wasRed)rkSend();else{if(RK.cur)rkSnap(RK.cur.stones);RK.cur=null;setTimeout(rkNext,r.note?1500:700);}return;}
-  setTimeout(nextStone,r.note?1800:900);
+  setTimeout(nextStone,r.note?1800:wasRed?900:500);
 }
+// a free game (not a member): the first end is free, then it stops until they join
+function trialStop(){return !!(G&&G.trial&&!G.practice&&!G.ranked&&!(ACC&&ACC.member));}
+function trialLeave(){if(!G||!G.trial)return;$('endov').hidden=true;$('payov').hidden=true;live=null;lastLive=null;sweeping=false;G.stones=[];phase='menu';try{localStorage.removeItem('hammer-game');}catch(e){}$('start').hidden=false;showUI();drawBoard();accLoad();}
 function endOfEnd(){
   if(G.practice)return practiceEnd();
   const r=score(G.stones);
-  for(const t of[RED,YEL])G.scores[t].push(r.team===t?r.pts:0);
+  if(G.scored!==G.end){for(const t of[RED,YEL])G.scores[t].push(r.team===t?r.pts:0);G.scored=G.end;}
   let txt;
   if(r.team<0){txt='Blank end. The hammer stays with '+(G.hammer===RED?'you.':NAME[YEL]+'.');}
   else{txt=(r.team===RED?'You score ':NAME[YEL]+' scores ')+r.pts+'.';G.hammer=1-r.team;txt+=' The hammer goes to '+(G.hammer===RED?'you.':NAME[YEL]+'.');}
@@ -577,8 +581,9 @@ function endOfEnd(){
   if(over)txt=r.team<0?'The last end was blank.':(r.team===RED?'You score ':NAME[YEL]+' scores ')+r.pts+' in the last end.';
   phase=over?'over':'endcard';drawBoard();save();say(txt);
   $('endT').textContent=over?(tot[0]>tot[1]?'You win!':NAME[YEL]+' wins'):(G.end>=G.ends?'Tied: extra end':`End ${G.end}`);
+  const stop=trialStop()&&!over;if(stop)txt+=' That was your free end. Join Hammer to finish this game.';
   $('endP').textContent=txt;
-  $('next').textContent=over?'Play again':'Next end';
+  $('next').textContent=over?'Play again':stop?'Join to finish':'Next end';
   $('hp').hidden=!over;$('endov').hidden=false;showUI();
   if(over&&ACC&&!ACC.member)setTimeout(async()=>{await accLoad();if(ACC&&!ACC.member)showPay('after');},2600);
   if(over){const base=$('endP').textContent;$('endP').textContent=base+' Saving...';saveGame().then(t=>{$('endP').textContent=base+' '+t;});}
@@ -587,7 +592,9 @@ function endOfEnd(){
   else if(r.team===RED)sndPlay(r.pts>=3?'crowd_roar':r.pts===2?'crowd_cheer':'crowd_clap',r.pts>=3?0.9:0.8);
   else if(r.team===YEL||over)sndPlay('crowd_clap',0.35);
 }
-$('next').onclick=()=>{
+$('next').onclick=async()=>{
+  if(G&&G.trial&&phase==='endcard'){if(SB)await accLoad(); // they may have joined since the end finished
+    if(trialStop()){showPay('trial');return;}G.trial=false;}
   $('endov').hidden=true;
   if(phase==='over'){if(G&&G.h2h)hhQuit();$('start').hidden=false;phase='menu';G&&G.ranked&&(G.ranked=false);rkBadge();showUI();accLoad();rkState();hhLoad();return;}
   if(G&&G.ranked){rkAfterEnd();return;}
@@ -711,7 +718,7 @@ $('play').onclick=async()=>{
   let how='game';if(typeof canStart==='function'){how=await canStart(+o.optEnds);if(!how)return;}
   try{localStorage.setItem('hammer-opts',JSON.stringify(o));}catch(e){}
   $('start').hidden=true;char=o.optChar;
-  loadCast().then(()=>newGame(+o.optEnds,+o.optLvl,o.optMode,how==='practice'));
+  loadCast().then(()=>{newGame(+o.optEnds,+o.optLvl,o.optMode,how==='practice');if(how==='trial'){G.trial=true;save();}});
 };
 function say3dFail(why){const n=$('note3d');n.textContent='The 3D curlers couldn\'t load here ('+why+'), so this game uses the top-down view.';n.hidden=false;}
 async function loadCast(){
@@ -749,7 +756,7 @@ function rockPark(){
   const busy=phase==='aislide'||phase==='slide'||phase==='run',me=G.n<STONES()?thrower():-1;
   return[RED,YEL].map(t=>{const th=thrownBy(t,G.n),cur=busy&&me===t?1:0,gone=phase==='run'&&me===t?1:0;
     const inPlay=G.stones.filter(s=>s.in&&s.team===t).length;
-    return{left:8-th-cur,out:Math.max(0,th+gone-inPlay)};});
+    return{left:EACH()-th-cur,out:Math.max(0,th+gone-inPlay)};});
 }
 // the scoreboard: each side's flag and three-letter code, like a championship; a live opponent shows their name
 function boardName(t){try{const k=t===RED?myCountry():G.h2h?HH.oppC:G.rivalC;if(!k)return NAME[t];const c=ctry(k);return flagSpan(k,20)+(G.h2h&&t===YEL?esc(NAME[YEL]):c[2]);}catch(e){return NAME[t];}}
@@ -760,7 +767,7 @@ function drawBoard(){pjShow();try{quitShow();}catch(e){}
   for(const t of(G.practice?[RED]:[RED,YEL])){
     const tot=G.scores[t].reduce((x,y)=>x+y,0);
     h+=`<tr class="${phase!=='menu'&&G.n<STONES()&&thrower()===t?'on':''}"><td class="t"><span class="dot" style="background:${COL[t]}"></span>${boardName(t)}${G.hammer===t?'<span class="hm">H</span>':''}</td>`+
-      (()=>{const th=Math.min(8,thrownBy(t,G.n)+(phase==='run'&&G.n<STONES()&&thrower()===t?1:0));return`<td class="rk" title="${8-th} left to throw, ${th} thrown">`+Array.from({length:8},(_,i)=>`<i class="${i<8-th?'':'u'}" style="--c:${COL[t]}"></i>`).join('')+`<small>${8-th}</small></td>`;})()+
+      (()=>{const E=EACH(),th=Math.min(E,thrownBy(t,G.n)+(phase==='run'&&G.n<STONES()&&thrower()===t?1:0));return`<td class="rk" title="${E-th} left to throw, ${th} thrown">`+Array.from({length:E},(_,i)=>`<i class="${i<E-th?'':'u'}" style="--c:${COL[t]}"></i>`).join('')+`<small>${E-th}</small></td>`;})()+
       Array.from({length:n},(_,i)=>`<td>${G.scores[t][i]??''}</td>`).join('')+`<td><b>${tot}</b></td></tr>`;
   }
   b.innerHTML=h;
@@ -868,7 +875,7 @@ function frame(t){
   }
   if(phase==='aislide'&&auto&&curler&&(!$('quitov').hidden||!$('gmov').hidden)){} // paused while the game menu or the Leave check is open
   else if(phase==='aislide'&&auto&&curler){
-    auto.t+=dt;const a=auto.t;
+    if(auto.team===YEL)dt*=1.6;auto.t+=dt;const a=auto.t;
     if(a<0.5){curler.back=0;}
     else if(a<1.2){curler.back=Math.min(1,(a-0.5)/0.6)*0.8;}
     else{curler.pose='slide';curler.slide=Math.min(1,curler.slide+dt*3);curler.back=Math.max(0,curler.back-dt*4);curler.y+=dt*(auto&&auto.manual?2.6+(a-1.2)*2.2:2.4+(a-1.2)*1.3);
@@ -889,7 +896,7 @@ function frame(t){
       const sp=Math.hypot(live.vx,live.vy),pred=live.y+sp*sp/(2*ICE.A),tgt=plan&&plan.kind==='draw'?plan.ty:null;
       sg(live.y>TEEF?'':tgt===null?'Skip: "It\'s heavy, let it go!"':pred<tgt-0.3?'Skip: "Hard! Sweep hard!"':pred>tgt+0.6?'Skip: "Off! Off! Leave it!"':'Skip: "Whoa, that looks good."');
     }
-    G.acc=(G.acc||0)+dt*TS;let mv=true,k=0;
+    G.acc=(G.acc||0)+dt*TS*(live&&live.team===YEL?1.7:1);let mv=true,k=0; // the other side's stone runs faster, so you wait less
     while(G.acc>=0.01&&k<300){G.acc-=0.01;k++;let sw=null;
       if(live&&live.team===RED&&sweeping&&live.mv&&live.in&&live.y<TEEF&&G.stam>0){sw={s:live,f:(G.stam>15?1:0.5)*(1+(POW.sweep||0))};G.stam=Math.max(0,G.stam-0.03*(1-(POW.tire||0)));if(G.ranked)rkSweep(G.stepN);}
       else if(live&&live.team===YEL&&G.h2h&&HH.osw&&HH.osw.has(G.stepN)&&live.mv&&live.in&&live.y<TEEF&&HH.ostam>0){sw={s:live,f:(HH.ostam>15?1:0.5)*(1+(HH.opow.sweep||0))};HH.ostam=Math.max(0,HH.ostam-0.03*(1-(HH.opow.tire||0)));}
@@ -1101,28 +1108,28 @@ function dayName(t){try{return new Date(t).toLocaleDateString('en-CA',{weekday:'
 function accShow(){
   if(!ACC)return;
   const mem=ACC.member;
-  if(RESUME){const x=RESUME;RESUME=null;if(mem&&!ACC.closed)boot({...x,resumeOk:true});else{try{localStorage.removeItem('hammer-game');}catch(e){}}}
+  if(RESUME){const x=RESUME;RESUME=null;if(mem&&!ACC.closed)boot({...x,resumeOk:true});else if(x.G&&x.G.trial)RESUME=x; /* a free game waiting for them to join: keep it */else{try{localStorage.removeItem('hammer-game');}catch(e){}}}
   let line=$('accLine');if(!line){line=document.createElement('div');line.id='accLine';$('acctTxt').after(line);}
   line.innerHTML=(ACC.notice?`<div class="notice">${esc(ACC.notice)}</div>`:'')+(ACC.closed?'<span class="used">Hammer is closed for a short break.</span> Try again soon.':mem?'<span class="free">Hammer member.</span> Play as much as you like.'
-    :`<span class="free">Free practice, any time.</span> 4 ends on your own to get the feel. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to play real games.`);
+    :`<span class="free">Your first end is free.</span> Play one end against the computer, any time. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to finish your games.`);
   const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('join');};
-  $('play').textContent=mem?'Game vs computer':'Practice';stShow();pjShow();if(mem)rkState();else $('rankGo').hidden=true;
+  $('play').textContent=mem?'Game vs computer':'Play a free end';stShow();pjShow();if(mem)rkState();else $('rankGo').hidden=true;
 }
-// before a game: members play a real game against the computer; everyone else gets free practice (4 ends, no opponent)
+// before a game: members play a real game against the computer; everyone else plays the first end of one for free, then is asked to join to finish it
 async function canStart(ends){
   if(!SB)return 'practice'; // without the account system (e.g. a preview), only practice
   if(!ACC)await accLoad();
   if(ACC&&ACC.closed){say('Hammer is closed for a short break. Try again soon.');return false;}
   if(ACC&&ACC.member)return 'game';
   try{SB.rpc('hammer_start',{device:DEVICE,ends:4}).then(()=>{},()=>{});}catch(e){}
-  return 'practice';
+  return 'trial';
 }
 function payLink(base){
   const q=new URLSearchParams();if(USER){q.set('client_reference_id',USER.id);if(USER.email)q.set('prefilled_email',USER.email);}
   return base+'?'+q.toString();
 }
 function showPay(why){
-  $('payT').textContent=why==='after'?'Ready for a real game?':why==='eight'?'8-end games are for members':why==='h2h'?'Challenges are for members':'Play real games';
+  $('payT').textContent=why==='trial'?'Join to finish your game':why==='after'?'Ready for a real game?':why==='eight'?'8-end games are for members':why==='h2h'?'Challenges are for members':'Play real games';
   const hp=ACC&&ACC.headpin_member,go=$('payGo');
   $('payov').querySelector('.perks').hidden=false;go.hidden=false;$('payX').textContent='Not now';
   if(!USER){
@@ -1138,11 +1145,11 @@ function showPay(why){
     $('payNote').textContent='Billed monthly by Stripe. Cancel any time. Headpin members pay $2.';
     go.textContent='Join Hammer for $2.99/month';go.onclick=null;go.href=payLink(PAY_FULL);
   }
-  $('payNext').textContent=ACC&&!ACC.member?'You can keep practising for free any time.':'';
+  $('payNext').textContent=ACC&&!ACC.member?(why==='trial'?'Your game is saved while you join. Not now? The first end of every game is free.':'The first end of every game is free.'):'';
   $('payov').hidden=false;
 }
 let PJ_AFTER=false;
-$('payX').onclick=()=>{$('payov').hidden=true;if(PJ_AFTER){PJ_AFTER=false;leavePractice();}};
+$('payX').onclick=()=>{$('payov').hidden=true;if(PJ_AFTER){PJ_AFTER=false;leavePractice();}else if(G&&G.trial&&phase==='endcard'){if(ACC&&ACC.member){G.trial=false;$('next').textContent='Next end';}else trialLeave();}};
 $('payov').addEventListener('click',e=>{if(e.target.id==='payov')$('payov').hidden=true;});
 $('optEnds').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v==='8'&&ACC&&!ACC.member){e.stopPropagation();showPay('eight');}},true);
 // back from Stripe: wait for the payment to land, then welcome them
@@ -1365,7 +1372,7 @@ function celebrate(kind){
 function stShow(){
   try{const lv={0:'Easy skip',1:'Club skip',2:'Expert skip'}[val('optLvl')],md=val('optMode')==='simple'?'Automatic release':'You time the release';
     const c=CURLERS.find(x=>x.model===char)||CURLERS[0];
-    const cn=ctry(myCountry())[1];$('stSum').textContent=(!SB||(ACC&&!ACC.member))?`${cn} · Practice · 4 ends · no opponent · ${c.nm} · ${md}`:`${cn} · ${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
+    const cn=ctry(myCountry())[1];$('stSum').textContent=!SB?`${cn} · Practice · 4 ends · no opponent · ${c.nm} · ${md}`:(ACC&&!ACC.member)?`${cn} · First end free · ${lv} · ${c.nm} · ${md}`:`${cn} · ${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
 }
 $('stEdit').onclick=()=>{const o=$('stOpts');o.hidden=!o.hidden;$('stEdit').textContent=o.hidden?'Change':'Done';};
 $('howGo').onclick=()=>{$('stHow').hidden=!$('stHow').hidden;};
@@ -1401,7 +1408,7 @@ function rkNext(){
   if(!ev){if(RK.final)rkSync(RK.final);if(RK.result){rkResult(RK.result);return;}if(RK.final&&!RK.final.over){phase='wait';RK.pend=RK.final.pend;nextStone();}return;}
   if(ev.kind==='player'){rkSnap(ev.stones);if(ev.stam!=null)G.stam=ev.stam;if(ev.note==='hog')say('Hog line: the stone didn\'t clear the far hog line, so it\'s removed.');setTimeout(rkNext,300);return;}
   if(ev.kind==='ai'){RK.cur=ev;phase='ai';showUI();cam.goal=BACK+0.7;say(`${NAME[YEL]}'s skip is reading the house…`);
-    setTimeout(()=>{broom.ai=ev.shot.bx;startAuto(YEL,{bx:ev.shot.bx,v:ev.shot.v,spin:ev.shot.spin,ang:ev.shot.ang,nom:ev.shot.nom});},700);return;}
+    setTimeout(()=>{broom.ai=ev.shot.bx;startAuto(YEL,{bx:ev.shot.bx,v:ev.shot.v,spin:ev.shot.spin,ang:ev.shot.ang,nom:ev.shot.nom});},300);return;}
   if(ev.kind==='end'){RK.endEv=ev;rkSnap(ev.stones);
     for(const t of[RED,YEL])G.scores[t].push(ev.team===t?ev.pts:0);
     if(ev.team>=0)G.hammer=1-ev.team;
@@ -1455,7 +1462,7 @@ $('rkStart').onclick=async()=>{
     if(RK.bet>0){try{const s=await rkCall({action:'stake',id:d.id,amount:RK.bet});RK.stake=s.stake;}catch(e){say(e.message);}}
     $('rankov').hidden=true;$('start').hidden=true;
     await loadCast();
-    G={ends:4,lvl:1,mode:'swing',ranked:true,practice:false,end:1,scores:[[],[]],hammer:d.start.hammer,first:d.start.first,stones:[],n:0,stam:100,ice:{...d.start.ice}};ICE=G.ice;
+    G={per:d.start.per||16,ends:4,lvl:1,mode:'swing',ranked:true,practice:false,end:1,scores:[[],[]],hammer:d.start.hammer,first:d.start.first,stones:[],n:0,stam:100,ice:{...d.start.ice}};ICE=G.ice;
     phase='wait';gearLook();rkBadge();drawBoard();$('icel').textContent='Ice: '+G.ice.label;
     say(`Ranked game. Your target: ${tgtTxt(RK.target)}. ${G.hammer===RED?'You have the hammer.':NAME[YEL]+' has the hammer.'}`);
     setTimeout(rkNext,1200);
@@ -1463,7 +1470,7 @@ $('rkStart').onclick=async()=>{
 };
 async function rkResume(g){
   $('start').hidden=true;await loadCast();
-  G={ends:4,lvl:1,mode:'swing',ranked:true,practice:false,end:g.state.end,scores:[[],[]],hammer:g.state.hammer,first:g.state.first,stones:[],n:0,stam:100,ice:{...g.state.ice}};ICE=G.ice;
+  G={per:g.state.per||16,ends:4,lvl:1,mode:'swing',ranked:true,practice:false,end:g.state.end,scores:[[],[]],hammer:g.state.hammer,first:g.state.first,stones:[],n:0,stam:100,ice:{...g.state.ice}};ICE=G.ice;
   RK.id=g.id;RK.target=g.target;RK.stake=g.stake;RK.queue=[];RK.final=g.state;RK.result=null;RK.info=null;
   phase='wait';gearLook();rkBadge();say('Welcome back to your ranked game.');rkNext();
 }
@@ -1595,7 +1602,7 @@ async function hhBegin(d){
   const st=hhView(d.state);HH.final=st;RK.final=st;
   await loadCast();
   NAME[YEL]=d.match.names[1-HH.me];HH.oppC=(d.match.countries&&d.match.countries[1-HH.me])||null;
-  G={ends:d.match.ends,lvl:1,mode:'swing',ranked:true,h2h:true,practice:false,end:st.end,scores:st.scores.map(a=>a.slice()),hammer:st.hammer,first:st.first,stones:[],n:st.n,stam:st.stam,ice:{...st.ice}};ICE=G.ice;
+  G={per:st.per||16,ends:d.match.ends,lvl:1,mode:'swing',ranked:true,h2h:true,practice:false,end:st.end,scores:st.scores.map(a=>a.slice()),hammer:st.hammer,first:st.first,stones:[],n:st.n,stam:st.stam,ice:{...st.ice}};ICE=G.ice;
   phase='wait';gearLook();rkSync(st);rkBadge();
   say(d.match.seq?`Welcome back. You're playing ${NAME[YEL]}.`:`Game on against ${NAME[YEL]}! ${G.hammer===RED?'You have the hammer.':NAME[YEL]+' has the hammer.'}`);
   try{sessionStorage.setItem('hammer-h2h',d.match.id);}catch(e){}
@@ -1805,7 +1812,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()
 window.__upd={UPD,updCheck,updSafe,updTry};
 
 // ---------- keep the game through a page refresh ----------
-function snapData(){return G&&!G.ranked&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:{};}
+function snapData(){return G&&!G.ranked&&(phase!=='menu')?{G:{...G,stones:G.stones.map(s=>({...s,mv:false}))},broom,shot,turn,char,phase:phase==='over'?'over':'aim'}:(RESUME&&RESUME.G&&RESUME.G.trial?RESUME:{});} // a free game waiting for them to join stays saved
 addEventListener('pagehide',()=>{try{save();}catch(e){}});
 function save(){try{if(window.claude?.hot)window.claude.hot.snapshot(snapData);else localStorage.setItem('hammer-game',JSON.stringify(snapData()));}catch(e){}}
 // a saved game comes back after a refresh; a real game (against the computer) only for a member, once we know they are one
