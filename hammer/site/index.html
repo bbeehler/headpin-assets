@@ -71,6 +71,16 @@ button.link{background:none;border:0;color:var(--soft);text-decoration:underline
 #ctryL{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #ctryL button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:46px;font-size:14px;background:#13304f;border:1px solid var(--line);border-radius:10px}
 #ctryL button.on{border-color:#F2C230;box-shadow:0 0 0 2px #F2C230}#ctryL button span:last-child{line-height:1.2}
+.lad{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:62px;padding:10px 14px;border-radius:14px;border:2px solid #F2C230;background:rgba(242,194,48,.12)}
+.lad i{font-style:normal;font-size:28px;line-height:1}.lad span{flex:1;min-width:0}.lad b{display:block;font-family:'Barlow Condensed',Inter,sans-serif;font-size:21px;letter-spacing:.5px;color:#F2C230;line-height:1.05}.lad small{display:block;font-size:12.5px;line-height:1.25;opacity:.9}.lad em{font-style:normal;font-size:26px;color:#F2C230}
+#ladTrack{display:flex;gap:4px;margin:2px 0 10px}#ladTrack span{flex:1;text-align:center;font-size:11px;font-weight:700;padding:7px 2px;border-radius:8px;background:#0b2545;border:1px solid var(--line);opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ladTrack span.done{opacity:1;background:#1d4a34;border-color:#3fbf6a}#ladTrack span.on{opacity:1;background:#F2C230;color:#0B2545;border-color:#F2C230}
+#ladBar{height:10px;border-radius:5px;background:#0b2545;overflow:hidden;border:1px solid var(--line)}#ladFill{display:block;height:100%;background:linear-gradient(90deg,#3fbf6a,#F2C230);width:0}
+#ladList{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.ldr{display:flex;align-items:center;gap:10px;background:#13304f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+.ldr div{flex:1;min-width:0}.ldr b{display:block;font-size:15px}.ldr small{display:block;font-size:12.5px;opacity:.85;line-height:1.3}.ldr .st{color:#F2C230;font-size:17px;letter-spacing:1px;white-space:nowrap}
+.ldr button{flex-shrink:0;min-height:40px;padding:6px 14px;border-radius:10px;font-weight:800}.ldr.won{border-color:#3fbf6a}
+.ldh{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-top:4px}.ldsoon{font-size:13px;opacity:.8;margin:0}
 .modes{display:flex;gap:10px}.modes:not(:has(button:not([hidden]))){display:none}
 .modes button{flex:1;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;min-height:70px;padding:10px 12px;border-radius:14px;gap:2px}
 .modes b{white-space:nowrap;font-family:'Barlow Condensed',Inter,sans-serif;font-size:clamp(17px,5.2vw,22px);line-height:1.05;letter-spacing:.5px}.modes small{font-size:12.5px;line-height:1.25;opacity:.85}
@@ -189,6 +199,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div class="hello"><img id="stPic" alt="" src=""><div><b id="stHi">Welcome to Hammer</b><span id="stSub">Curling from the Headpin team.</span></div><button id="acctGo" class="sm">Sign in</button></div>
 <div id="acctBox" class="acct"><div id="acctTxt" hidden></div></div>
 <button class="go big" id="play">Play</button>
+<button id="ladGo" class="lad"><i>🎯</i><span><b>Road to Worlds</b><small id="ladSub">Learn the strategy. Earn XP. Move up.</small></span><em>›</em></button>
 <div class="modes"><button id="rankGo" hidden><b>🏆 Ranked</b><small>Beat your target</small></button><button id="h2hGo" hidden><b>⚔️ Challenge</b><small>Play someone live</small><i id="h2hN" hidden></i></button></div>
 <div class="sum"><span id="stSum">4 ends · Club skip · You time the release</span><button id="stEdit" class="sm">Change</button></div>
 <div id="stOpts" hidden>
@@ -225,6 +236,17 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <a class="btn" id="memManage" href="https://billing.stripe.com/p/login/00weV61l942T9Nw0ox4AU00" target="_blank" rel="noopener" hidden>Manage or cancel your membership</a>
 <div class="row"><button id="meLead">Leaders</button><button id="signOut">Sign out</button></div>
 <button class="go" id="meX">Close</button>
+</div>
+</div>
+<div class="ov" id="ladov" hidden>
+<div class="card">
+<h2>Road to Worlds</h2>
+<div id="ladTrack"></div>
+<div id="ladBar"><i id="ladFill"></i></div>
+<p id="ladNext" class="lbl"></p>
+<div id="ladList"></div>
+<p id="ladMsg" class="lbl" style="color:#F2C230;min-height:1.2em;margin:0"></p>
+<button class="go" id="ladX">Close</button>
 </div>
 </div>
 <div class="ov" id="leadov" hidden>
@@ -529,7 +551,7 @@ function nextStone(){
   if(G.n>=STONES()){endOfEnd();return;}
   live=null;sweeping=false;lastLive=null;lastCurler=null;
   if(thrower()===RED){phase='aim';cam.goal=BACK+0.7;shotLine=null;plan=null;showUI();tgt=null;plan=null;showPower();
-    {const k=G.practice?G.n+1:Math.floor(G.n/2)+1,first=G.end===1&&k===1,hit=G.stones.some(s=>s.in);say(`${G.practice?'Practice stone':'Stone'} ${k} of ${EACH()}${!G.practice&&k===EACH()?' · your last':''}. `+(first?'Tap where your stone should stop, or tap a stone to hit it.':`Tap to call the shot${hit?' or tap a stone to hit it':''}.`)+(!G.practice&&G.n<5?' Free guard zone.':''));}}
+    {const k=G.practice?G.n+1:Math.floor(G.n/2)+1,first=G.end===1&&k===1,hit=G.stones.some(s=>s.in);say(`${G.practice?'Practice stone':'Stone'} ${k} of ${EACH()}${!G.practice&&k===EACH()?' · your last':''}. `+(first?'Tap where your stone should stop, or tap a stone to hit it.':`Tap to call the shot${hit?' or tap a stone to hit it':''}.`)+(!G.practice&&G.n<5?' Free guard zone.':''));if(G.drill)say(`Stone ${DK.res.length+1} of 3. ${DRILL[G.drill].goal} ${DRILL[G.drill].how}`);}}
   else{phase='ai';showUI();cam.goal=BACK+0.7;say(`${NAME[YEL]}'s skip is reading the house…`);
     setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),250);},150);}
 }
@@ -602,7 +624,7 @@ $('next').onclick=async()=>{
   if(G&&G.trial&&phase==='endcard'){if(SB)await accLoad(); // they may have joined since the end finished
     if(trialStop()){showPay('trial');return;}G.trial=false;}
   $('endov').hidden=true;
-  if(phase==='over'){if(G&&G.h2h)hhQuit();$('start').hidden=false;phase='menu';G&&G.ranked&&(G.ranked=false);rkBadge();showUI();accLoad();rkState();hhLoad();return;}
+  if(phase==='over'){if(G&&G.h2h)hhQuit();const dk=G&&G.drill;if(dk)G.drill=null;$('start').hidden=false;phase='menu';G&&G.ranked&&(G.ranked=false);rkBadge();showUI();accLoad();rkState();hhLoad();if(dk)ladOpen();return;}
   if(G&&G.ranked){rkAfterEnd();return;}
   G.end++;startEnd(false);
 };
@@ -1129,7 +1151,7 @@ function accShow(){
   line.innerHTML=(ACC.notice?`<div class="notice">${esc(ACC.notice)}</div>`:'')+(ACC.closed?'<span class="used">Hammer is closed for a short break.</span> Try again soon.':mem?'<span class="free">Hammer member.</span> Play as much as you like.'
     :`<span class="free">Your first end is free.</span> Play one end against the computer, any time. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to finish your games.`);
   const j=$('accJoin');if(j)j.onclick=e=>{e.preventDefault();showPay('join');};
-  $('play').textContent=mem?'Game vs computer':'Play a free end';stShow();pjShow();if(mem)rkState();else $('rankGo').hidden=true;
+  $('play').textContent=mem?'Game vs computer':'Play a free end';stShow();pjShow();ladState();if(mem)rkState();else $('rankGo').hidden=true;
 }
 // before a game: members play a real game against the computer; everyone else plays the first end of one for free, then is asked to join to finish it
 async function canStart(ends){
@@ -1411,6 +1433,7 @@ function rkDiff(list){try{let m=0;const loc=G.stones.filter(x=>x.in);if(loc.leng
 function rkSnap(list){rkDiff(list);G.stones=(list||[]).map(s=>({team:s.team,x:s.x,y:s.y,vx:0,vy:0,spin:s.spin||0,rot:s.rot||0,in:true,mv:false,hit:false,id:s.id}));}
 function rkSync(st){G.n=st.n;G.end=st.end;G.scores=st.scores.map(a=>a.slice());G.first=st.first;G.hammer=st.hammer;G.ice={...st.ice};ICE=G.ice;G.stam=st.stam;rkSnap(st.stones);RK.pend=st.pend;drawBoard();$('icel').textContent='Ice: '+G.ice.label;}
 async function rkSend(){
+  if(G&&G.drill)return dkSend();
   if(G&&G.h2h)return hhThrow();
   phase='wait';showUI();say('Checking your stone...');RK.retry=false;
   try{const t=RK.last||{bx:0,v:2,spin:1,kind:'draw',p:0.99};
@@ -1419,6 +1442,7 @@ async function rkSend(){
   }catch(e){if(e.data&&e.data.state){RK.final=e.data.state;RK.queue=[];rkNext();return;}say((e.message||'Connection problem.')+' Tap the ice to try again.');RK.retry=true;}
 }
 function rkNext(){
+  if(G&&G.drill)return;
   if(G&&G.h2h)return hhNext();
   const ev=RK.queue.shift();
   if(!ev){if(RK.final)rkSync(RK.final);if(RK.result){rkResult(RK.result);return;}if(RK.final&&!RK.final.over){phase='wait';RK.pend=RK.final.pend;nextStone();}return;}
@@ -1450,7 +1474,7 @@ function rkResult(r){
   if(r.won){sndPlay('crowd_roar',1);celebrate(POW.cel==='hcel_none'?'hcel_confetti':POW.cel);}
   meLoad();storeLoad();
 }
-function rkBadge(){const b=$('rkBadge');if(G&&G.h2h){b.hidden=phase==='menu'||phase==='over';if(b.hidden||Date.now()-HH.leaveArm<3000)return;const M=HH.match||{},c=hhClock();const watch=phase==='ai'||(auto&&auto.team===YEL)||(live&&live.team===YEL)||RK.queue.length>0||phase==='endcard';b.textContent=`VS ${NAME[YEL]} · `+(M.turn==='me'?(watch?`Your throw next · ${c}`:`YOUR THROW ${c}`):M.turn==='opp'?`${NAME[YEL]}'s throw ${c}`:'')+(M.stake?` · bet ${fmtT(M.stake)}`:'');b.style.cursor='pointer';return;}b.style.cursor='';b.hidden=!(G&&G.ranked&&phase!=='menu');if(!b.hidden)b.textContent=`RANKED · target ${tgtTxt(RK.target)}${RK.stake?` · bet ${fmtT(RK.stake)}`:''}`;}
+function rkBadge(){const b=$('rkBadge');if(G&&G.h2h){b.hidden=phase==='menu'||phase==='over';if(b.hidden||Date.now()-HH.leaveArm<3000)return;const M=HH.match||{},c=hhClock();const watch=phase==='ai'||(auto&&auto.team===YEL)||(live&&live.team===YEL)||RK.queue.length>0||phase==='endcard';b.textContent=`VS ${NAME[YEL]} · `+(M.turn==='me'?(watch?`Your throw next · ${c}`:`YOUR THROW ${c}`):M.turn==='opp'?`${NAME[YEL]}'s throw ${c}`:'')+(M.stake?` · bet ${fmtT(M.stake)}`:'');b.style.cursor='pointer';return;}b.style.cursor='';b.hidden=!(G&&G.ranked&&phase!=='menu');if(!b.hidden&&G.drill){b.textContent=`CHALLENGE · ${DRILL[G.drill].name} · ${[0,1,2].map(i=>DK.res[i]==null?'☆':DK.res[i]?'★':'✕').join(' ')}`;return;}if(!b.hidden)b.textContent=`RANKED · target ${tgtTxt(RK.target)}${RK.stake?` · bet ${fmtT(RK.stake)}`:''}`;}
 async function rkState(){
   const btn=$('rankGo');
   if(!SB||!USER||!(ACC&&ACC.member)){btn.hidden=true;return;}
@@ -1491,6 +1515,89 @@ async function rkResume(g){
   phase='wait';gearLook();rkBadge();say('Welcome back to your ranked game.');rkNext();
 }
 stage.addEventListener('pointerdown',()=>{if(RK.retry&&G&&G.ranked){RK.retry=false;rkSend();}});
+
+// ---------- Road to Worlds: the ladder and the strategy challenges ----------
+// Five levels: Club, Regionals, Provincials, Nationals, Worlds. You move up with XP, and only after mastering (3 stars) every
+// challenge of the level you're leaving. A challenge is three stones, each on a fresh sheet; hammer-drill checks every stone.
+// It runs on the ranked machinery (G.ranked) with G.drill set to the challenge.
+const DRILL_URL=SBCFG.url+'/functions/v1/hammer-drill';
+const DRILL={
+  draw_button:{name:'Draw to the button',goal:'Stop your stone on the red ring or closer.',how:'Tap the middle of the rings, then let go in the green.',yes:'On the red. That\'s a star!',no:'No star: it didn\'t stop on the red ring.'},
+  takeout:{name:'Clean takeout',goal:'Knock the yellow stone out of the rings.',how:'Tap the yellow stone to hit it.',yes:'It\'s out. That\'s a star!',no:'No star: the yellow stone is still in the rings.'},
+  centre_guard:{name:'Centre guard',goal:'Stop your stone in front of the rings, on the centre line.',how:'Tap the centre line a little in front of the rings.',yes:'A good guard. That\'s a star!',no:'No star: a guard stops in front of the rings, near the centre line.'}};
+const LADSOON={1:'Come around a guard, hit and roll, the freeze.',2:'Raise and tap-back, peeling guards, the double takeout.',3:'Using the hammer: blank an end, score two, steal.',4:'Reading the scoreboard: protect a lead, come from behind.'};
+let LAD=null,DK={id:null,key:null,res:[],n:0};
+const stars=n=>'\u2605'.repeat(n)+'\u2606'.repeat(3-n);
+async function dkCall(body){
+  const {data}=await SB.auth.getSession();const ses=data&&data.session;if(!ses)throw new Error('Sign in to play challenges.');
+  const r=await fetch(DRILL_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ses.access_token,apikey:SBCFG.key},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Try again in a minute.'),{status:r.status});return d;
+}
+async function ladState(){
+  const sub=$('ladSub');if(!sub)return;
+  if(!SB||!USER){LAD=null;sub.textContent='Learn the strategy. Earn XP. Move up.';return;}
+  try{const {data,error}=await SB.rpc('hammer_ladder');if(error)throw error;LAD=data;
+    const mine=LAD.drills.filter(d=>d.tier===LAD.tier),ok=mine.filter(d=>d.stars>=3).length;
+    sub.textContent=`${LAD.tier_name} level \u00b7 ${mine.length?`${ok} of ${mine.length} strategies mastered`:`${LAD.xp.toLocaleString()} XP`}`;}catch(e){}
+}
+function ladRender(){
+  const L=LAD;if(!L){$('ladTrack').innerHTML='';$('ladNext').textContent='Loading\u2026';$('ladList').innerHTML='';return;}
+  $('ladTrack').innerHTML=L.tiers.map(t=>`<span class="${t.tier<L.tier?'done':t.tier===L.tier?'on':''}">${esc(t.name)}</span>`).join('');
+  const nx=L.next,cur=L.tiers.find(t=>t.tier===L.tier);
+  $('ladFill').style.width=(nx?Math.max(3,Math.min(100,(L.xp-cur.xp)/(nx.xp-cur.xp)*100)):100)+'%';
+  $('ladNext').textContent=!nx?`You're at Worlds with ${L.xp.toLocaleString()} XP.`
+    :`You have ${L.xp.toLocaleString()} XP. To reach ${nx.name}: `+(!nx.ready?'new challenges are coming soon.':[nx.need_xp>0?`${nx.need_xp.toLocaleString()} more XP`:'',nx.need_drills>0?`master ${nx.need_drills} more strateg${nx.need_drills===1?'y':'ies'}`:''].filter(Boolean).join(' and ')+'.');
+  const mine=L.drills.filter(d=>d.tier===L.tier);
+  let h=`<div class="ldh">${esc(L.tier_name)} strategies</div>`;
+  h+=mine.length?mine.map(d=>{const D=DRILL[d.drill]||{name:d.drill,goal:''};return`<div class="ldr ${d.stars>=3?'won':''}"><div><b>${esc(D.name)}</b><small>${esc(D.goal)}</small><span class="st">${stars(d.stars)}</span>${d.stars>=3?' <small style="display:inline">Mastered</small>':''}</div><button data-d="${d.drill}" class="${d.stars>=3?'':'go'}">${d.tries?(d.stars>=3?'Play':'Try again'):'Play'}</button></div>`;}).join('')
+    :`<p class="ldsoon">${esc(LADSOON[L.tier]||'')} These challenges are coming soon. Keep earning XP in ranked games.</p>`;
+  if(nx&&mine.length&&LADSOON[nx.tier])h+=`<div class="ldh">Next: ${esc(nx.name)}</div><p class="ldsoon">${esc(LADSOON[nx.tier])}</p>`;
+  h+=`<p class="ldsoon">Each challenge is 3 stones. Every stone that does the job is a star, worth 100 XP the first time. Get all 3 to master it. You also earn XP in every game.</p>`;
+  $('ladList').innerHTML=h;
+}
+async function ladOpen(){
+  if(!SB||!USER){openSign();return;}
+  $('ladMsg').textContent='';ladRender();$('ladov').hidden=false;await ladState();ladRender();
+}
+$('ladGo').onclick=ladOpen;$('ladX').onclick=()=>{$('ladov').hidden=true;};
+$('ladov').addEventListener('click',e=>{if(e.target.id==='ladov')$('ladov').hidden=true;});
+$('ladList').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)dkStart(b.dataset.d,b);});
+async function dkStart(key,btn){
+  if(!DRILL[key])return;if(btn)btn.disabled=true;$('ladMsg').textContent='Setting up the ice...';
+  try{const d=await dkCall({action:'start',drill:key,curler:char});
+    DK={id:d.id,key,res:[],n:d.state.n};RK.queue=[];RK.final=null;RK.result=null;RK.sweeps=[];RK.last=null;RK.retry=false;RK.cur=null;RK.endEv=null;
+    $('ladov').hidden=true;$('start').hidden=true;await loadCast();
+    G={per:d.state.per||6,ends:1,lvl:1,mode:'swing',ranked:true,drill:key,practice:false,end:1,scores:[[],[]],hammer:RED,first:RED,stones:[],n:0,stam:100,ice:{...d.state.ice}};ICE=G.ice;
+    phase='wait';gearLook();rkSync(d.state);rkBadge();say(`${DRILL[key].name}. ${DRILL[key].goal}`);
+    const g0=G;setTimeout(()=>{if(G===g0&&!g0.quit)nextStone();},1500);
+  }catch(e){$('ladMsg').textContent=e.message||'That didn\'t work. Try again.';if(btn)btn.disabled=false;}
+}
+function dkLeave(msg){
+  const g0=G;quitReset();if(g0){g0.quit=true;g0.drill=null;g0.ranked=false;g0.stones=[];}RK.retry=false;
+  phase='menu';$('start').hidden=false;rkBadge();showUI();drawBoard();accLoad();rkState();hhLoad();say(msg||'');
+}
+async function dkSend(){
+  const g0=G;phase='wait';showUI();say('Checking your stone...');RK.retry=false;
+  try{const t=RK.last||{bx:0,v:2,spin:1,kind:'draw',p:0.99};
+    const d=await dkCall({action:'throw',id:DK.id,n:DK.n,bx:t.bx,v:t.v,spin:t.spin,kind:t.kind,p:t.p,sweeps:RK.sweeps});
+    if(G!==g0||g0.quit)return;
+    rkSnap(d.stones);DK.res=d.res||[];drawBoard();rkBadge();const D=DRILL[DK.key];
+    say(d.ok?'\u2605 '+D.yes:d.note==='hog_hold'?'No star: you held on past the hog line.':d.note==='hog'?'No star: the stone didn\'t reach the far hog line.':D.no);
+    if(d.ok)sndPlay('crowd_clap',0.6);
+    setTimeout(()=>{if(G!==g0||g0.quit)return;if(d.done){dkResult(d.result);return;}DK.n=d.next.n;rkSync(d.next);rkBadge();nextStone();},2000);
+  }catch(e){if(G!==g0||g0.quit)return;if(e.status===409||e.status===401||e.status===403){dkLeave(e.message);return;}say((e.message||'Connection problem.')+' Tap the ice to try again.');RK.retry=true;}
+}
+function dkResult(r){
+  phase='over';drawBoard();const D=DRILL[DK.key],n=r.stars;LAD=r.ladder||LAD;
+  $('endT').textContent=n===3?'Mastered!':n>0?`${n} of 3`:'Not this time';
+  let t=`${D.name}: ${stars(n)}.`;
+  if(r.xp)t+=` +${r.xp} XP.`;else if(r.best>n)t+=` Your best is still ${r.best} of 3.`;
+  if(r.best<3)t+=' Get all 3 stars to master it.';
+  if(r.tier_up&&r.ladder)t+=` You've moved up to ${r.ladder.tier_name}!`;
+  $('endP').textContent=t;$('next').textContent='Back to challenges';$('hp').hidden=true;$('endov').hidden=false;showUI();
+  if(n===3){sndPlay('crowd_cheer',0.8);celebrate(POW.cel==='hcel_none'?'hcel_confetti':POW.cel);}
+  meLoad();ladState();
+}
 
 // ---------- head-to-head: challenge another curler, then play them live, stone by stone (hammer-h2h checks every stone) ----------
 // Same money as Headpin's virtual matches: 1,000 tokens each to play, plus an optional bet the winner takes.
@@ -1723,6 +1830,7 @@ async function hhDeep(){
 function quitShow(){const b=$('quitGo');if(b)b.hidden=!(G&&phase!=='menu'&&phase!=='over'&&$('start').hidden);document.body.classList.toggle('ingame',!!(G&&phase!=='menu'&&$('start').hidden));} // there the whole game; a tap on it opens the check and pauses your slide, never lets go of the stone
 function quitAsk(){
   if(!G)return;const opp=NAME[YEL];
+  if(G.drill){$('qT').textContent='Leave this challenge?';$('qP').textContent='You\'ll go back to the start screen. This try won\'t count.';$('qGo').textContent='Leave challenge';$('qGo').disabled=false;$('quitov').hidden=false;return;}
   $('qT').textContent=G.h2h?`Leave your match with ${opp}?`:G.ranked?'Leave your ranked game?':G.practice?'Leave practice?':'Leave this game?';
   $('qP').textContent=G.h2h?`It counts as a loss, and ${opp} wins${HH.match&&HH.match.stake?` your ${fmtT(HH.match.stake)}-token bet`:''}. Your 1,000-token entry isn't refunded.`
     :G.ranked?'The game ends now and counts at its current score. Your entry isn\'t refunded.'
@@ -1736,6 +1844,7 @@ function quitReset(){ // stop whatever is moving and clear the ice
 }
 async function quitGo(){
   if(!G)return;$('qGo').disabled=true;const g0=G;
+  if(G.drill){$('quitov').hidden=true;dkLeave('');return;}
   if(G.h2h){const r=await hhLeave({id:HH.m,status:'live'});$('quitov').hidden=true;if(!r){$('qGo').disabled=false;return;}
     quitReset();g0.quit=true;const d=await hhCall({action:'state',m:HH.m,seq:HH.seq}).catch(()=>null);if(d)hhTake(d);RK.queue=[];hhResult();return;}
   if(G.ranked){try{const d=await rkCall({action:'leave',id:RK.id});$('quitov').hidden=true;quitReset();g0.quit=true;RK.queue=[];RK.final=null;rkResult(d.result||{my:0,their:0,margin:0,target:RK.target,won:false,stake:RK.stake});}
@@ -1752,7 +1861,7 @@ $('quitov').addEventListener('click',e=>{if(e.target.id==='quitov')$('quitov').h
 function gmOpen(){
   if(!G)return;$('gmHow').classList.remove('on');
   $('gmSndS').textContent=$('snd').getAttribute('aria-pressed')==='false'?'Off':'On';$('gmMusS').textContent=$('mus').getAttribute('aria-pressed')==='false'?'Off':'On';
-  $('gmHpS').textContent=G.h2h?'Your throw clock keeps running':G.ranked?'Come back to finish it':'Your game is saved';
+  $('gmHpS').textContent=G.drill?'This try won\'t be saved':G.h2h?'Your throw clock keeps running':G.ranked?'Come back to finish it':'Your game is saved';
   $('gmov').hidden=false;
 }
 const gmShut=()=>{$('gmov').hidden=true;};
@@ -1768,7 +1877,7 @@ const menuOpen=()=>!$('quitov').hidden||!$('gmov').hidden;
 
 // the score at the top of the end card: each side's flag, code and total, and every end so far (red or yellow for who scored it)
 function endScore(){
-  try{if(!G)return;const tot=G.scores.map(a=>a.reduce((x,y)=>x+y,0)),last=G.scores.map(a=>a[a.length-1]||0);
+  try{if(!G)return;if(G.drill){$('endS').innerHTML='';$('endE').innerHTML='';return;}const tot=G.scores.map(a=>a.reduce((x,y)=>x+y,0)),last=G.scores.map(a=>a[a.length-1]||0);
     const side=t=>{const k=t===RED?myCountry():G.h2h?HH.oppC:G.rivalC,lab=G.h2h&&t===YEL?esc(NAME[YEL]):k?ctry(k)[2]:t===RED?'You':'Them';
       return`<span class="sd ${last[t]>0?'up':''}">${t===RED?'':`<span class="n">${tot[t]}</span>`}${k?flagSpan(k,30):''}<span>${lab}</span>${t===RED?`<span class="n">${tot[t]}</span>`:''}</span>`;};
     $('endS').innerHTML=G.practice?`<span class="sd up">${flagSpan(myCountry(),30)}<span>${ctry(myCountry())[2]}</span><span class="n">${tot[RED]}</span></span><span class="dash">in the house</span>`:side(RED)+'<span class="dash">–</span>'+side(YEL);
