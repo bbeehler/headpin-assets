@@ -1006,7 +1006,8 @@ function sndInit(){
   const wn=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),wd=wn.getChannelData(0);for(let i=0;i<wd.length;i++)wd[i]=Math.random()*2-1;SND.white=wn;
   const src=ac.createBufferSource();src.buffer=n;src.loop=true;SND.gf=ac.createBiquadFilter();SND.gf.type='lowpass';SND.gf.frequency.value=180;SND.gf.Q.value=0.7;
   SND.glide=ac.createGain();SND.glide.gain.value=0;src.connect(SND.gf);SND.gf.connect(SND.glide);SND.glide.connect(SND.fx);src.start();
-  sndLoad('crowd').then(b=>{if(!b)return;const c=ac.createBufferSource();c.buffer=b;c.loop=true;c.connect(SND.cg);c.start();});
+  // the hum of a curling rink, made here. (Headpin's crowd loop is a bowling alley: you can hear pins fall in it, so Hammer doesn't use it.)
+  {const c=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();c.buffer=n;c.loop=true;f.type='lowpass';f.frequency.value=320;f.Q.value=0.5;g.gain.value=0.55;c.connect(f);f.connect(g);g.connect(SND.cg);c.start();}
   sndNextTrack();
 }
 function sndNextTrack(){
