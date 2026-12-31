@@ -94,17 +94,20 @@ function rig(gltfScene){
     const mat=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();
     const team={value:new THREE.Color(0xC8102E)};
     // the jacket look: a chest stripe and a shoulder yoke in trim colours (set by setLook from the store gear)
-    const look={stripe:{value:0},trim:{value:new THREE.Color(0xffffff)},yoke:{value:0},yokeC:{value:new THREE.Color(0x0B2545)},sheen:{value:0}};
+    const look={stripe:{value:0},trim:{value:new THREE.Color(0xffffff)},yoke:{value:0},yokeC:{value:new THREE.Color(0x0B2545)},sheen:{value:0},back:{value:BLANK},backOn:{value:0}};
     (Array.isArray(mat)?mat:[mat]).forEach(mm=>{mm.onBeforeCompile=sh=>{
-      sh.uniforms.uTeam=team;sh.uniforms.uStripe=look.stripe;sh.uniforms.uTrim=look.trim;sh.uniforms.uYoke=look.yoke;sh.uniforms.uYokeC=look.yokeC;sh.uniforms.uSheen=look.sheen;
-      sh.vertexShader='attribute float tw;\nvarying float vTw;\nvarying float vRy;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=tw;vRy=position.y;');
-      sh.fragmentShader='uniform vec3 uTeam;uniform float uStripe;uniform vec3 uTrim;uniform float uYoke;uniform vec3 uYokeC;uniform float uSheen;\nvarying float vTw;\nvarying float vRy;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+      sh.uniforms.uTeam=team;sh.uniforms.uStripe=look.stripe;sh.uniforms.uTrim=look.trim;sh.uniforms.uYoke=look.yoke;sh.uniforms.uYokeC=look.yokeC;sh.uniforms.uSheen=look.sheen;sh.uniforms.uBack=look.back;sh.uniforms.uBackOn=look.backOn;
+      sh.vertexShader='attribute float tw;\nvarying float vTw;\nvarying float vRy;\nvarying vec3 vOP;\nvarying float vNz;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=tw;vRy=position.y;vOP=position;vNz=normal.z;');
+      sh.fragmentShader='uniform vec3 uTeam;uniform float uStripe;uniform vec3 uTrim;uniform float uYoke;uniform vec3 uYokeC;uniform float uSheen;uniform sampler2D uBack;uniform float uBackOn;\nvarying float vTw;\nvarying float vRy;\nvarying vec3 vOP;\nvarying float vNz;\n'+sh.fragmentShader.replace('#include <map_fragment>',
         '#include <map_fragment>\nfloat lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 jc=uTeam*(0.55+0.7*lu);'+
         'float band=smoothstep(1.205,1.215,vRy)*(1.0-smoothstep(1.265,1.275,vRy))*uStripe;jc=mix(jc,uTrim*(0.6+0.6*lu),band);'+
         'float band2=smoothstep(1.155,1.165,vRy)*(1.0-smoothstep(1.18,1.19,vRy))*step(1.5,uStripe);jc=mix(jc,uTrim*(0.6+0.6*lu),band2);'+
         'float yk=smoothstep(1.325,1.345,vRy)*uYoke;jc=mix(jc,uYokeC*(0.5+0.6*lu),yk);jc+=uSheen*0.12*lu;'+
+        // the country patch on the upper back: its flag with the name under it
+        'vec2 bu=vec2((0.135-vOP.x)/0.27,(vOP.y-1.15)/0.27);float onb=uBackOn*step(0.0,bu.x)*step(bu.x,1.0)*step(0.0,bu.y)*step(bu.y,1.0)*smoothstep(-0.15,-0.45,vNz);'+
+        'vec4 bk=texture2D(uBack,bu);jc=mix(jc,bk.rgb*(0.7+0.45*lu),bk.a*onb);'+
         'diffuseColor.rgb=mix(diffuseColor.rgb,jc,vTw*0.92);');
-    };mm.customProgramCacheKey=()=>'jersey2';});
+    };mm.customProgramCacheKey=()=>'jersey3';});
     const sk=new THREE.SkinnedMesh(g,mat);sk.frustumCulled=false;sk.userData.team=team;sk.userData.look=look;
     if(mi===0)sk.add(bones.hips);
     sk.updateMatrixWorld(true);bones.hips.updateMatrixWorld(true);
@@ -152,6 +155,27 @@ const HOGF=21.95,TEEF=28.35,BACK=30.18,HALF=2.375,HOUSE=1.83,HACK=-8.23,TEEN=-6.
 let renderer,scene,camera,chars={},stoneG,broom,blob,marker,ok=false;const pool=[],parked=[];
 function setTeam(st,t){st.userData.team=t;if(st.userData.rocks){st.userData.rocks[0].visible=t===0;st.userData.rocks[1].visible=t===1;}else st.userData.handle.material.color.setHex(COL[t]);}
 const COL=[0xC8102E,0xF2C230];
+// a see-through texture for jerseys with no country, and the flags picture shared with the arena
+const BLANK=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);t.needsUpdate=true;return t;})();
+let FLAGIMG=null;const flagWait=[];
+function flagAtlas(){ // the flags picture, loaded once for the arena and the jerseys
+  if(flagAtlas.tex)return flagAtlas.tex;
+  const t=new THREE.TextureLoader().load((window.HFLAGS||'flags/')+'flags.jpg',tx=>{FLAGIMG=tx.image;flagWait.splice(0).forEach(f=>f());});t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  return flagAtlas.tex=t;
+}
+// the back of a jersey: the country's flag, and its name in big letters under it
+function backTexture(c){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=256;const g=cv.getContext('2d'),t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  const paint=()=>{g.clearRect(0,0,256,256);
+    if(FLAGIMG){const col=c.i%10,row=Math.floor(c.i/10),fw=FLAGIMG.width/10,fh=FLAGIMG.height/8;
+      g.fillStyle='rgba(255,255,255,.95)';g.fillRect(52,14,152,114);g.drawImage(FLAGIMG,col*fw+2,row*fh+2,fw-4,fh-4,56,18,144,106);}
+    const nm=String(c.name||'').toUpperCase();let fs=58;g.font=`900 ${fs}px "Barlow Condensed",Impact,"Arial Narrow",sans-serif`;
+    while(g.measureText(nm).width>236&&fs>22){fs-=2;g.font=`900 ${fs}px "Barlow Condensed",Impact,"Arial Narrow",sans-serif`;}
+    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=7;g.strokeStyle='rgba(11,37,69,.85)';g.strokeText(nm,128,188);g.fillStyle=c.text||'#ffffff';g.fillText(nm,128,188);
+    t.needsUpdate=true;};
+  paint();if(!FLAGIMG){flagAtlas();flagWait.push(paint);}
+  return t;
+}
 function sheetTexture(){
   const W=256,Hh=4096,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
   const X=x=>(x+HALF)/(2*HALF)*W,Y=y=>Hh-(y-Y0)/LEN*Hh,S=W/(2*HALF);
@@ -267,7 +291,7 @@ function buildStands(){
 // They are part of the roof, so they hide with it in the overhead view.
 const FLAGS=79;
 function buildFlags(group){
-  const tex=new THREE.TextureLoader().load((window.HFLAGS||'flags/')+'flags.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const tex=flagAtlas();
   const W=1.25,H=0.94,NU=8,PER=20,GAP=1.42,pos=[],uv=[],idx=[],rods=[];
   const rowsZ=[-27,-19.5,-12,-4.5]; // world z of each row: the far end first
   // Canada in the middle of the far row, then everyone in alphabetical order filling the rows from the far end
@@ -320,9 +344,13 @@ const LOOKS={},JACKETS={jacket_1:{stripe:0,yoke:0},jacket_2:{stripe:1,trim:0xfff
 const BROOMS={broom_1:{pole:0x0B2545,head:null},broom_2:{pole:0xF4F7FA,head:null},broom_3:{pole:0x111111,head:null,rough:.3},
   broom_4:{pole:0x2a2f36,head:0x111111,metal:.6,rough:.25},broom_5:{pole:0xD4AF37,head:0xD4AF37,metal:.85,rough:.2}};
 function applyLook(team){
-  const L=LOOKS[team]||{},j=JACKETS[L.jacket]||JACKETS.jacket_1,bm=BROOMS[L.broom]||BROOMS.broom_1;
+  const L=LOOKS[team]||{},j0=JACKETS[L.jacket]||JACKETS.jacket_1,bm=BROOMS[L.broom]||BROOMS.broom_1,C=L.country||null;
+  // a country: its main colour for the jersey; the starter jacket gets shoulders in its second colour
+  const j=C&&(!L.jacket||L.jacket==='jacket_1')?{...j0,yoke:1,yokeC:C.secondary}:j0;
+  if(C&&(!C.tex||C.texFor!==C.i)){C.tex=backTexture(C);C.texFor=C.i;}
   (teams[team]||[]).forEach(m=>{
-    m.R.group.traverse(o=>{const k=o.userData&&o.userData.look;if(!k)return;k.stripe.value=j.stripe||0;k.yoke.value=j.yoke||0;k.sheen.value=j.sheen||0;
+    m.R.group.traverse(o=>{if(o.userData&&o.userData.team)o.userData.team.value.setHex(C?C.primary:COL[team]);const k=o.userData&&o.userData.look;if(!k)return;k.stripe.value=j.stripe||0;k.yoke.value=j.yoke||0;k.sheen.value=j.sheen||0;
+      k.back.value=C?C.tex:BLANK;k.backOn.value=C?1:0;
       if(j.trim!=null)k.trim.value.setHex(j.trim);if(j.yokeC!=null)k.yokeC.value.setHex(j.yokeC);});
     const pm=m.b.pole.material,hm=m.b.head.material;
     pm.color.setHex(bm.pole);pm.metalness=bm.metal||0;pm.roughness=bm.rough!=null?bm.rough:1;

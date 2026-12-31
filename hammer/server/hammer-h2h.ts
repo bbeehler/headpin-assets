@@ -51,7 +51,7 @@ Deno.serve(async req => {
       return json({
         match: { id: M.id, status: M.status, ends: M.ends, stake: M.stake, seq: M.seq, me, names: C.names, here, turn: M.clock_who ? (M.clock_who === user.id ? "me" : "opp") : null, left, clock: CLOCK,
           misses: [M.misses_a, M.misses_b], winner: M.winner ? (M.winner === user.id ? "me" : "opp") : null, forfeit: M.forfeit_by ? (M.forfeit_by === user.id ? "me" : "opp") : null,
-          scores: M.status === "done" ? [M.a_score, M.b_score] : null, powers: C.powers, curlers: [M.a_curler, M.b_curler] },
+          scores: M.status === "done" ? [M.a_score, M.b_score] : null, powers: C.powers, curlers: [M.a_curler, M.b_curler], countries: [M.a_country || null, M.b_country || null] },
         state: S ? X.view(S) : null, events, ...extra });
     };
     // saves a turn; another request got there first if the move number moved on
@@ -88,7 +88,7 @@ Deno.serve(async req => {
     };
 
     if (b.action === "state") {
-      const hr = await admin.rpc("hammer_h2h_here", { u: user.id, m: b.m, cur: CURLERS.includes(b.curler) ? b.curler : "" }); if (hr.error) throw hr.error;
+      const hr = await admin.rpc("hammer_h2h_here", { u: user.id, m: b.m, cur: CURLERS.includes(b.curler) ? b.curler : "", ctry: typeof b.country === "string" ? b.country.slice(0, 8) : "" }); if (hr.error) throw hr.error;
       C = await load();
       const M = C.match;
       if (M.status === "open") {

@@ -57,6 +57,14 @@ button.link{background:none;border:0;color:var(--soft);text-decoration:underline
 #acctBox{background:none;border:0;padding:0;gap:6px}#acctBox:empty{display:none}
 #rkBadge{position:absolute;top:10px;left:10px;z-index:3;background:#F2C230;color:#0B2545;font-weight:800;font-size:12px;letter-spacing:.5px;border-radius:999px;padding:5px 10px}
 .rkrow{display:flex;justify-content:space-between;background:#13304f;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}.rkrow span{color:var(--soft)}
+/* your country: a flag sprite from the flags picture, the picker button and the list */
+.flg{display:inline-block;flex-shrink:0;vertical-align:middle;background-size:1000% 800%;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+#board .flg{margin-right:5px;width:20px!important;height:15px!important}
+#optCtry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#13304f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px}
+#optCtry b{flex:1;font-size:16px}#optCtry i{font-style:normal;color:#F2C230;font-size:13px;font-weight:700}
+#ctryL{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#ctryL button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:46px;font-size:14px;background:#13304f;border:1px solid var(--line);border-radius:10px}
+#ctryL button.on{border-color:#F2C230;box-shadow:0 0 0 2px #F2C230}#ctryL button span:last-child{line-height:1.2}
 #h2hGo{background:#13304f;border:2px solid #F2C230;color:#fff;font-size:20px;min-height:50px;position:relative;box-shadow:none}
 #h2hN{position:absolute;top:-8px;right:-6px;background:var(--red);color:#fff;font-style:normal;font-family:Inter,sans-serif;font-size:13px;font-weight:800;min-width:24px;height:24px;line-height:24px;border-radius:12px;padding:0 6px}
 .hhl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -159,6 +167,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <button class="go big" id="h2hGo" hidden>⚔️ Challenge someone<i id="h2hN" hidden></i></button>
 <div class="sum"><span id="stSum">4 ends · Club skip · You time the release</span><button id="stEdit" class="sm">Change</button></div>
 <div id="stOpts" hidden>
+<div><span class="lbl">Your country</span><button id="optCtry" type="button"></button></div>
 <div><span class="lbl">Ends</span><div class="seg" id="optEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div></div>
 <div><span class="lbl">Computer skip</span><div class="seg" id="optLvl"><button data-v="0">Easy</button><button data-v="1" class="on">Club</button><button data-v="2">Expert</button></div></div>
 <div><span class="lbl">Your curler</span><div id="optChar"><button data-v="canadian_bowler" class="on">Canadian bowler</button><button data-v="canadian_girl">Canadian girl</button></div></div>
@@ -276,6 +285,15 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <p id="qP"></p>
 <button class="go" id="qStay">Keep playing</button>
 <button id="qGo">Leave game</button>
+</div>
+</div>
+<div class="ov" id="ctryov" hidden>
+<div class="card">
+<h2>Play for your country</h2>
+<p class="lbl" style="margin:0">Your jersey takes its colours, with the flag and the name across your back. Every member nation of World Curling is here.</p>
+<input id="ctryQ" class="inp" type="search" placeholder="Search a country" autocomplete="off" style="margin:0">
+<div id="ctryL"></div>
+<button id="ctryX">Close</button>
 </div>
 </div>
 <div class="ov" id="endov" hidden>
@@ -696,13 +714,15 @@ function rockPark(){
     const inPlay=G.stones.filter(s=>s.in&&s.team===t).length;
     return{left:8-th-cur,out:Math.max(0,th+gone-inPlay)};});
 }
+// the scoreboard: each side's flag and three-letter code, like a championship; a live opponent shows their name
+function boardName(t){try{const k=t===RED?myCountry():G.h2h?HH.oppC:G.rivalC;if(!k)return NAME[t];const c=ctry(k);return flagSpan(k,20)+(G.h2h&&t===YEL?esc(NAME[YEL]):c[2]);}catch(e){return NAME[t];}}
 function drawBoard(){pjShow();try{quitShow();}catch(e){}
   const b=$('board');if(!G){b.innerHTML='';return;}
   const n=Math.max(G.ends,G.scores[0].length);
   let h='<tr><td class="t"></td><td class="rk">Rocks</td>'+Array.from({length:n},(_,i)=>`<td>${i+1}</td>`).join('')+'<td>T</td></tr>';
   for(const t of(G.practice?[RED]:[RED,YEL])){
     const tot=G.scores[t].reduce((x,y)=>x+y,0);
-    h+=`<tr class="${phase!=='menu'&&G.n<STONES()&&thrower()===t?'on':''}"><td class="t"><span class="dot" style="background:${COL[t]}"></span>${NAME[t]}${G.hammer===t?'<span class="hm">H</span>':''}</td>`+
+    h+=`<tr class="${phase!=='menu'&&G.n<STONES()&&thrower()===t?'on':''}"><td class="t"><span class="dot" style="background:${COL[t]}"></span>${boardName(t)}${G.hammer===t?'<span class="hm">H</span>':''}</td>`+
       (()=>{const th=Math.min(8,thrownBy(t,G.n)+(phase==='run'&&G.n<STONES()&&thrower()===t?1:0));return`<td class="rk" title="${8-th} left to throw, ${th} thrown">`+Array.from({length:8},(_,i)=>`<i class="${i<8-th?'':'u'}" style="--c:${COL[t]}"></i>`).join('')+`<small>${8-th}</small></td>`;})()+
       Array.from({length:n},(_,i)=>`<td>${G.scores[t][i]??''}</td>`).join('')+`<td><b>${tot}</b></td></tr>`;
   }
@@ -1099,6 +1119,57 @@ async function paidReturn(){
 }
 paidReturn();
 
+// ---------- your country: World Curling's member nations, in the same order as the flags picture ----------
+// [code, name, 3-letter code for the scoreboard, jersey colour, second colour]
+const COUNTRIES=[['ca','Canada','CAN',0xC8102E,0xFFFFFF],['af','Afghanistan','AFG',0x1b1b1b,0xD32011],['ad','Andorra','AND',0x10069F,0xFEDF00],['ar','Argentina','ARG',0x74ACDF,0xFFFFFF],['am','Armenia','ARM',0xD90012,0x0033A0],
+['au','Australia','AUS',0x00843D,0xFFCD00],['at','Austria','AUT',0xC8102E,0xFFFFFF],['be','Belgium','BEL',0xED2939,0xFAE042],['bo','Bolivia','BOL',0x007934,0xF4E400],['ba','Bosnia and Herzegovina','BIH',0x002395,0xFECB00],
+['br','Brazil','BRA',0xFFDF00,0x009C3B],['bg','Bulgaria','BUL',0x00966E,0xFFFFFF],['cn','China','CHN',0xDE2910,0xFFDE00],['tw','Chinese Taipei','TPE',0x1A3D8F,0xFFFFFF],['hr','Croatia','CRO',0xE5141A,0xFFFFFF],
+['cz','Czechia','CZE',0x11457E,0xD7141A],['dk','Denmark','DEN',0xC8102E,0xFFFFFF],['do','Dominican Republic','DOM',0x002D62,0xCE1126],['gb-eng','England','ENG',0xF4F6F8,0xCE1124],['ee','Estonia','EST',0x0072CE,0x111111],
+['fi','Finland','FIN',0x002F6C,0xFFFFFF],['fr','France','FRA',0x002395,0xFFFFFF],['ge','Georgia','GEO',0xE8112D,0xFFFFFF],['de','Germany','GER',0x161616,0xFFCE00],['gb','Great Britain','GBR',0x012169,0xC8102E],
+['gr','Greece','GRE',0x0D5EAF,0xFFFFFF],['gy','Guyana','GUY',0x009E49,0xFCD116],['hk','Hong Kong, China','HKG',0xDE2910,0xFFFFFF],['hu','Hungary','HUN',0xCD2A3E,0x436F4D],['is','Iceland','ISL',0x02529C,0xDC1E35],
+['in','India','IND',0x0A1F6E,0xFF9933],['ir','Iran','IRI',0x239F40,0xDA0000],['ie','Ireland','IRL',0x169B62,0xFF883E],['il','Israel','ISR',0x0038B8,0xFFFFFF],['it','Italy','ITA',0x0066CC,0xFFFFFF],
+['jm','Jamaica','JAM',0x009B3A,0xFED100],['jp','Japan','JPN',0xBC002D,0xFFFFFF],['kz','Kazakhstan','KAZ',0x00AFCA,0xFEC50C],['ke','Kenya','KEN',0xBB0000,0x006600],['kr','Korea','KOR',0xC60C30,0x003478],
+['xk','Kosovo','KOS',0x244AA5,0xD0A650],['kw','Kuwait','KUW',0x007A3D,0xCE1126],['kg','Kyrgyzstan','KGZ',0xE8112D,0xFFEF00],['lv','Latvia','LAT',0x9E3039,0xFFFFFF],['li','Liechtenstein','LIE',0x002B7F,0xCE1126],
+['lt','Lithuania','LTU',0x006A44,0xFDB913],['lu','Luxembourg','LUX',0x00A1DE,0xEF3340],['mx','Mexico','MEX',0x006847,0xCE1126],['mc','Monaco','MON',0xCE1126,0xFFFFFF],['mn','Mongolia','MGL',0xDA2032,0x015197],
+['nl','Netherlands','NED',0xFF6600,0x21468B],['nz','New Zealand','NZL',0x161616,0xFFFFFF],['ng','Nigeria','NGR',0x008751,0xFFFFFF],['no','Norway','NOR',0xBA0C2F,0x00205B],['pk','Pakistan','PAK',0x01411C,0xFFFFFF],
+['pe','Peru','PER',0xD91023,0xFFFFFF],['ph','Philippines','PHI',0x0038A8,0xCE1126],['pl','Poland','POL',0xDC143C,0xFFFFFF],['pt','Portugal','POR',0xDA291C,0x006600],['pr','Puerto Rico','PUR',0x0050F0,0xED0000],
+['qa','Qatar','QAT',0x8A1538,0xFFFFFF],['ro','Romania','ROU',0xFCD116,0x002B7F],['sa','Saudi Arabia','KSA',0x006C35,0xFFFFFF],['gb-sct','Scotland','SCO',0x005EB8,0xFFFFFF],['rs','Serbia','SRB',0xC6363C,0x0C4076],
+['sg','Singapore','SGP',0xEF3340,0xFFFFFF],['sk','Slovakia','SVK',0x0B4EA2,0xEE1C25],['si','Slovenia','SLO',0x005DA4,0xED1C24],['es','Spain','ESP',0xAA151B,0xF1BF00],['se','Sweden','SWE',0x006AA7,0xFECC00],
+['ch','Switzerland','SUI',0xDA291C,0xFFFFFF],['th','Thailand','THA',0x2D2A4A,0xA51931],['tr','Türkiye','TUR',0xE30A17,0xFFFFFF],['tm','Turkmenistan','TKM',0x00843D,0xD22630],['ae','United Arab Emirates','UAE',0x00732F,0xFF0000],
+['ua','Ukraine','UKR',0x0057B7,0xFFD700],['us','United States','USA',0x0A3161,0xB31942],['vi','US Virgin Islands','ISV',0x0B3B8C,0xF4C300],['gb-wls','Wales','WAL',0xC8102E,0x00B140]];
+const CIDX=Object.fromEntries(COUNTRIES.map((c,i)=>[c[0],i]));
+const FLAGURL=(window.HFLAGS||'flags/')+'flags.jpg';
+let MYC=(()=>{try{const c=localStorage.getItem('hammer-country');return c&&CIDX[c]!=null?c:null;}catch(e){return null;}})();
+const ctry=k=>COUNTRIES[CIDX[k]!=null?CIDX[k]:0];
+const cLook=k=>{const i=CIDX[k]!=null?CIDX[k]:0,c=COUNTRIES[i];return{i,code:c[0],name:c[1],short:c[2],primary:c[3],secondary:c[4]};};
+// a flag from the flags picture, as a little CSS sprite
+function flagSpan(k,w){const i=CIDX[k]!=null?CIDX[k]:0,col=i%10,row=Math.floor(i/10);w=w||22;
+  return`<span class="flg" style="width:${w}px;height:${Math.round(w*0.75)}px;background-image:url('${FLAGURL}');background-position:${(col/9*100).toFixed(3)}% ${(row/7*100).toFixed(3)}%"></span>`;}
+function myCountry(){return MYC||'ca';}
+function pickRival(){let k;do{k=COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)][0];}while(k===myCountry());return k;}
+// pick one: it shows on your jersey right away, and is saved on this device and to your account
+async function setCountry(k,save=true){
+  if(CIDX[k]==null)return;MYC=k;try{localStorage.setItem('hammer-country',k);}catch(e){}
+  ctryShow();gearLook();drawBoard();stShow();
+  if(save&&SB&&USER){try{await SB.rpc('hammer_set_country',{c:k});if(STORE&&STORE.gear)STORE.gear.country=k;}catch(e){}}
+}
+function ctryShow(){const b=$('optCtry');if(!b)return;const c=ctry(myCountry());b.innerHTML=`${flagSpan(c[0],30)}<b>${esc(c[1])}</b><i>Change</i>`;}
+function ctryOpen(){$('ctryQ').value='';ctryList('');$('ctryov').hidden=false;}
+function ctryList(q){
+  const ul=$('ctryL'),s=q.trim().toLowerCase();ul.innerHTML='';
+  for(const c of COUNTRIES){if(s&&!c[1].toLowerCase().split(/[\s,]+/).some(w=>w.startsWith(s))&&!c[1].toLowerCase().startsWith(s)&&!c[2].toLowerCase().startsWith(s))continue; // a name, any word in it, or its three-letter code
+    const b=document.createElement('button');b.className=c[0]===myCountry()?'on':'';b.innerHTML=`${flagSpan(c[0],34)}<span>${esc(c[1])}</span>`;
+    b.onclick=()=>{$('ctryov').hidden=true;setCountry(c[0]);say(`You're playing for ${c[1]}.`);};ul.appendChild(b);}
+  if(!ul.children.length)ul.innerHTML='<p class="lbl">No country by that name. World Curling\'s member nations are all here.</p>';
+}
+$('optCtry').onclick=ctryOpen;$('ctryX').onclick=()=>{$('ctryov').hidden=true;};
+$('ctryov').addEventListener('click',e=>{if(e.target.id==='ctryov')$('ctryov').hidden=true;});
+$('ctryQ').addEventListener('input',e=>ctryList(e.target.value));
+// first visit: start with the country you're in, if it curls, otherwise Canada
+(async()=>{if(MYC)return;try{if(!window.HASSET)return;const r=await fetch('/where',{cache:'no-store'});const d=await r.json();const k=String(d.c||'').toLowerCase();
+  if(!MYC&&CIDX[k]!=null){MYC=k;try{localStorage.setItem('hammer-country',k);}catch(e){}ctryShow();gearLook();stShow();}}catch(e){}})();
+ctryShow();
+
 // ---------- the store: curling gear with powers, curlers, and tokens ----------
 // Paid for with HeadPin Tokens (the same wallet as Headpin) or real money through Stripe (Headpin.ca account).
 // Curlers are Headpin's bowlers: buy one in either game and it's yours in both.
@@ -1147,13 +1218,16 @@ const fmtT=n=>Number(n||0).toLocaleString('en-CA');
 async function storeLoad(){
   if(!SB||!USER){STORE=null;POW={...NOPOW};curlerLocks();return null;}
   try{const {data,error}=await SB.rpc('hammer_store');if(error)throw error;STORE=data;POW={...NOPOW,...(data.powers||{})};}catch(e){STORE=null;POW={...NOPOW};}
-  curlerLocks();gearLook();return STORE;
+  curlerLocks();
+  try{const ac=STORE&&STORE.gear&&STORE.gear.country;if(ac&&CIDX[ac]!=null){if(ac!==MYC)setCountry(ac,false);}else if(STORE&&MYC)SB.rpc('hammer_set_country',{c:MYC}).then(()=>{},()=>{});}catch(e){}
+  gearLook();return STORE;
 }
 // what your curler wears in 3D: your jacket and broom; the Rivals dress for the skip level they play at
 function gearLook(){
   try{if(!window.H3D||!window.H3D.setLook)return;const g=(STORE&&STORE.gear)||{};
-    window.H3D.setLook(RED,{jacket:g.jacket||'jacket_1',broom:g.broom||'broom_1'});
-    const lv=G&&G.lvl!=null?G.lvl:1;window.H3D.setLook(YEL,{jacket:['jacket_1','jacket_2','jacket_3'][lv],broom:['broom_1','broom_2','broom_3'][lv]});}catch(e){}
+    window.H3D.setLook(RED,{jacket:g.jacket||'jacket_1',broom:g.broom||'broom_1',country:cLook(myCountry())});
+    const lv=G&&G.lvl!=null?G.lvl:1,oc=G&&G.h2h?HH.oppC:G&&!G.practice?(G.rivalC||(G.rivalC=pickRival())):null;
+    window.H3D.setLook(YEL,{jacket:['jacket_1','jacket_2','jacket_3'][lv],broom:['broom_1','broom_2','broom_3'][lv],country:oc?cLook(oc):null});}catch(e){}
 }
 function ownsCurler(c){return c.free||!!(STORE&&STORE.curlers&&STORE.curlers.includes(c.item));}
 // only the free curlers and the ones you own can be picked
@@ -1252,7 +1326,7 @@ function celebrate(kind){
 function stShow(){
   try{const lv={0:'Easy skip',1:'Club skip',2:'Expert skip'}[val('optLvl')],md=val('optMode')==='simple'?'Automatic release':'You time the release';
     const c=CURLERS.find(x=>x.model===char)||CURLERS[0];
-    $('stSum').textContent=(!SB||(ACC&&!ACC.member))?`Practice · 4 ends · no opponent · ${c.nm} · ${md}`:`${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
+    const cn=ctry(myCountry())[1];$('stSum').textContent=(!SB||(ACC&&!ACC.member))?`${cn} · Practice · 4 ends · no opponent · ${c.nm} · ${md}`:`${cn} · ${val('optEnds')} ends · ${lv} · ${c.nm} · ${md}`;$('stPic').src=PICBASE+'cur_'+c.model+'.jpg';}catch(e){}
 }
 $('stEdit').onclick=()=>{const o=$('stOpts');o.hidden=!o.hidden;$('stEdit').textContent=o.hidden?'Change':'Done';};
 $('howGo').onclick=()=>{$('stHow').hidden=!$('stHow').hidden;};
@@ -1456,7 +1530,7 @@ function hhLobby(x){
 }
 async function hhLobbyPoll(){
   if(!HH.lobby)return;
-  try{const d=await hhCall({action:'state',m:HH.lobby.id,seq:0,curler:char});
+  try{const d=await hhCall({action:'state',m:HH.lobby.id,seq:0,curler:char,country:myCountry()});
     if(d.need==='join'){hhLobbyEnd();showPay('h2h');return;}
     if(d.need==='closed'){$('hwP').textContent='Hammer is closed for a short break. Try again soon.';return;}
     if(d.match.status==='live'){hhLobbyEnd(true);hhBegin(d);return;}
@@ -1480,7 +1554,7 @@ async function hhBegin(d){
   HH.me=d.match.me;HH.seq=d.match.seq;HH.match=d.match;RK.queue=[];RK.result=null;HH.waiting=false;HH.osw=null;
   const st=hhView(d.state);HH.final=st;RK.final=st;
   await loadCast();
-  NAME[YEL]=d.match.names[1-HH.me];
+  NAME[YEL]=d.match.names[1-HH.me];HH.oppC=(d.match.countries&&d.match.countries[1-HH.me])||null;
   G={ends:d.match.ends,lvl:1,mode:'swing',ranked:true,h2h:true,practice:false,end:st.end,scores:st.scores.map(a=>a.slice()),hammer:st.hammer,first:st.first,stones:[],n:st.n,stam:st.stam,ice:{...st.ice}};ICE=G.ice;
   phase='wait';gearLook();rkSync(st);rkBadge();
   say(d.match.seq?`Welcome back. You're playing ${NAME[YEL]}.`:`Game on against ${NAME[YEL]}! ${G.hammer===RED?'You have the hammer.':NAME[YEL]+' has the hammer.'}`);
