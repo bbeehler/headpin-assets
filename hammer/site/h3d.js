@@ -242,11 +242,6 @@ function buildStands(){
     const glass=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.9,L2),new THREE.MeshStandardMaterial({color:0xcfe3f2,transparent:true,opacity:.28,roughness:.1}));glass.position.set(s*(X0-0.05),1.05,zc);scene.add(glass);
     const rail=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,L2),new THREE.MeshStandardMaterial({color:0xdde6ee,metalness:.6,roughness:.3}));rail.position.set(s*(X0-0.05),1.52,zc);scene.add(rail);
     const wall=new THREE.Mesh(new THREE.BoxGeometry(0.4,9,L2+10),new THREE.MeshStandardMaterial({color:0x14305a,roughness:.85}));wall.position.set(s*(X0+ROWS*RD+0.4),4.5,zc);scene.add(wall);
-    // banners hanging on the wall above the stands
-    const cols=[0xC8102E,0xFFFFFF,0x1F6FB2,0xF2C230];
-    for(let i=0,z=ZA+4;z<ZB-2;z+=7,i++){const bn=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.6),new THREE.MeshStandardMaterial({color:cols[i%4],side:THREE.DoubleSide,roughness:.9}));
-      bn.position.set(s*(X0+ROWS*RD+0.15),6.6,-z);bn.rotation.y=-s*Math.PI/2;scene.add(bn);
-      const st=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.35),new THREE.MeshStandardMaterial({color:i%4===1?0xC8102E:0xFFFFFF,side:THREE.DoubleSide}));st.position.set(s*(X0+ROWS*RD+0.14),6.0,-z);st.rotation.y=-s*Math.PI/2;scene.add(st);}
   }
   // seats: a seat and a seat back, instanced
   const seatG=new THREE.BoxGeometry(0.46,0.07,0.42),backG=new THREE.BoxGeometry(0.46,0.42,0.06),blue=new THREE.MeshStandardMaterial({color:0x1F5FB8,roughness:.6});
@@ -266,13 +261,38 @@ function buildStands(){
     pm.setColorAt(i,c.setHex(jackets[Math.floor(rand()*jackets.length)]));hm.setColorAt(i,c.setHex(skins[Math.floor(rand()*skins.length)]));});
   for(const m of[sm,bm,pm,hm]){m.frustumCulled=false;scene.add(m);}
 }
+
+// the flags of World Curling's member nations, hung in rows from the roof over the ice like a championship arena, facing the hack.
+// One picture holds all 79 (10 across, 8 down) and all the flags are one mesh, so they cost one draw on a phone.
+// They are part of the roof, so they hide with it in the overhead view.
+const FLAGS=79;
+function buildFlags(group){
+  const tex=new THREE.TextureLoader().load((window.HFLAGS||'flags/')+'flags.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const W=1.25,H=0.94,NU=8,PER=20,GAP=1.42,pos=[],uv=[],idx=[],rods=[];
+  const rowsZ=[-27,-19.5,-12,-4.5]; // world z of each row: the far end first
+  // Canada in the middle of the far row, then everyone in alphabetical order filling the rows from the far end
+  const slots=[];for(const z of rowsZ)for(let k=0;k<PER;k++)slots.push([(k-(PER-1)/2)*GAP,z]);
+  const mid=Math.floor(PER/2),order=[mid];for(let k=0;k<PER*rowsZ.length;k++)if(k!==mid)order.push(k);
+  for(let i=0;i<FLAGS;i++){const [xc,zc]=slots[order[i]],col=i%10,row=Math.floor(i/10),base=pos.length/3,ph=i*1.7,yc=7.55-(Math.abs(xc)>11?0.0:0);
+    for(let vv=0;vv<=1;vv++)for(let k=0;k<=NU;k++){const u=k/NU,v=vv,wave=Math.sin(u*Math.PI*2.2+ph)*0.05*u;
+      pos.push(xc+(u-0.5)*W,yc+(v-0.5)*H-u*0.05*(1-v),zc+wave);uv.push((col+u)/10,1-(row+1-v)/8);}
+    for(let k=0;k<NU;k++){const a=base+k,b=base+k+1,c=base+NU+1+k,d=c+1;idx.push(a,b,d,a,d,c);}
+    rods.push([xc,yc+H/2+0.03,zc]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide,roughness:.85}));m.frustumCulled=false;group.add(m);
+  // a pole above each flag, and wires up to the truss
+  const rm=new THREE.InstancedMesh(new THREE.BoxGeometry(W+0.1,0.045,0.045),new THREE.MeshStandardMaterial({color:0xcfd8e2,metalness:.6,roughness:.35}),rods.length),o=new THREE.Object3D();
+  rods.forEach((r,i)=>{o.position.set(r[0],r[1],r[2]);o.updateMatrix();rm.setMatrixAt(i,o.matrix);});rm.frustumCulled=false;group.add(rm);
+  const wm=new THREE.InstancedMesh(new THREE.BoxGeometry(0.015,1,0.015),new THREE.MeshStandardMaterial({color:0x8fa1b3}),rods.length*2);let n=0;
+  rods.forEach(r=>{for(const dx of[-W/2+0.08,W/2-0.08]){const h=8.9-r[1];o.position.set(r[0]+dx,r[1]+h/2,r[2]);o.scale.set(1,h,1);o.updateMatrix();wm.setMatrixAt(n++,o.matrix);}});o.scale.set(1,1,1);wm.frustumCulled=false;group.add(wm);
+}
 // the roof: a dark ceiling with steel trusses across the arena
 function buildRoof(){
   const W=2*(X0+ROWS*RD+0.6),zc=-(Y0+LEN/2);
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,LEN+16),new THREE.MeshStandardMaterial({color:0x0f2238,side:THREE.DoubleSide,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.set(0,9.5,zc);roof=new THREE.Group();roof.add(ceil);
   const n=Math.ceil((LEN+12)/5),tm=new THREE.InstancedMesh(new THREE.BoxGeometry(W,0.5,0.18),new THREE.MeshStandardMaterial({color:0x8fa1b3,metalness:.5,roughness:.5}),n*2),o=new THREE.Object3D();
   for(let i=0;i<n;i++){const z=-(Y0-6+i*5);o.position.set(0,8.9,z);o.updateMatrix();tm.setMatrixAt(i*2,o.matrix);o.position.set(0,8.2,z);o.scale.set(1,0.25,1);o.updateMatrix();tm.setMatrixAt(i*2+1,o.matrix);o.scale.set(1,1,1);}
-  tm.frustumCulled=false;roof.add(tm);scene.add(roof);
+  tm.frustumCulled=false;roof.add(tm);buildFlags(roof);scene.add(roof);
 }
 let roof=null;
 const loader=new GLTFLoader();
