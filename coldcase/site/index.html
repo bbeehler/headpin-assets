@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14110f">
+<title>Cold Case Night</title>
+<style>
+:root{--bg:#14110f;--panel:#1f1a17;--line:#3a312b;--ink:#efe6d6;--mute:#a89b8a;--gold:#e8b33a;--red:#c8372d;--paper:#efe3c8;--pink:#2a1917}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1{font:800 30px/1.05 Georgia,serif;letter-spacing:.5px;margin:0}h2{font:700 21px/1.2 Georgia,serif;margin:0 0 6px}h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:16px 0 6px}
+p{margin:0 0 10px}small{color:var(--mute)}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 120px}
+.tag{display:inline-block;border:2px solid var(--red);color:var(--red);font:800 12px/1 monospace;letter-spacing:.14em;padding:5px 8px;border-radius:4px;transform:rotate(-3deg);margin-bottom:10px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:10px 14px;cursor:pointer;width:100%}
+button.go{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:800}button.red{background:var(--red);border-color:var(--red);font-weight:800}
+button:disabled{opacity:.5}
+input,select{font:inherit;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0f0d0b;color:var(--ink);padding:10px 12px}
+.row{display:flex;gap:10px}.row>*{flex:1}.stack{display:flex;flex-direction:column;gap:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.msg{color:var(--gold);min-height:1.3em;font-size:14px;margin:6px 0 0}
+.code{font:800 44px/1 monospace;letter-spacing:.2em;color:var(--gold);text-align:center;margin:6px 0}
+.card{background:var(--paper);color:#2a221a;border-radius:6px;padding:12px 14px;margin:0 0 10px;font:15px/1.45 'Courier New',monospace;box-shadow:0 3px 0 #0008;position:relative}
+.card b{display:block;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.card i{position:absolute;right:10px;top:8px;font:800 10px/1 monospace;font-style:normal;letter-spacing:.1em;color:#8a2a22;border:1.5px solid #8a2a22;padding:3px 5px;border-radius:3px;transform:rotate(4deg);text-transform:uppercase}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.pl:last-child{border:0}.pl b{display:block}.pl span{flex:1;min-width:0}
+.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#1a1408;flex-shrink:0}
+.t1{background:#e8b33a}.t2{background:#6db3e8}.t3{background:#7fd08a}.t4{background:#e88ac0}.t5{background:#c9a0ff}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#0f0d0bf2;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;z-index:5}
+.tabs button{min-height:44px;padding:6px 4px;font-size:13px;border-radius:10px}.tabs button.on{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:800}
+.host{background:var(--pink);border:1px solid #5a2a25;border-radius:14px;padding:12px;margin:0 0 14px}
+.secret{background:var(--pink);border:2px solid var(--red);border-radius:14px;padding:14px}.secret li{margin-bottom:6px}
+ul{margin:0 0 6px;padding-left:20px}li{margin-bottom:4px}
+.q{border-left:3px solid var(--gold);padding:6px 0 6px 10px;margin:0 0 8px}.q button{min-height:40px;text-align:left;background:transparent;border:0;padding:4px 0;color:var(--gold);font-weight:700}.q p{margin:4px 0 0;font-family:'Courier New',monospace}
+#flash{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:24px;background:#000}
+#flash.on{display:grid}#flash b{display:block;font:800 40px/1.05 Georgia,serif}#flash span{display:block;margin-top:12px;font-size:17px}
+#flash.lit{background:#fff;color:#000}#flash.win{background:var(--gold);color:#1a1408}#flash.other{background:#1f1a17}
+#flash ul{text-align:left;font-size:17px;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="flash"><div><b id="fT"></b><span id="fS"></span><ul id="fQ"></ul><button id="fX" class="go" style="margin-top:18px" hidden>OK</button></div></div>
+<div class="wrap" id="app"></div>
+<div class="tabs" id="tabs" hidden></div>
+<script>
+const SB={url:'https://qczccmwfmpcaupxgbees.supabase.co',key:'sb_publishable_fcm54zYEZ1BrYoBGfckHxQ_FnWInfTf'};
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function rpc(fn,args){
+  const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key,Authorization:'Bearer '+SB.key},body:JSON.stringify(args||{})});
+  const d=await r.json().catch(()=>null);if(!r.ok)throw new Error((d&&d.message)||'That didn\'t work. Try again.');return d;
+}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let ROOM=store.get('cc.room'),S=null,TAB='file',OFF=0,SHOWN=false,SPUN=0,POLL=null,LASTKEY='',SOLO=null,AC=null;
+function beep(f,ms){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+ms/1000);}catch(e){}}
+document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}},{once:true});
+
+// ---------- home ----------
+function home(msg){
+  stopPoll();S=null;SOLO=null;$('tabs').hidden=true;
+  app.innerHTML=`<div class="tag">COLD CASE</div><h1>Cold Case Night</h1><p style="margin-top:8px;color:var(--mute)">A murder file, reopened. Play it alone as the detective, or with friends on your phones, where one of you did it.</p>
+  <div class="stack" style="margin-top:16px">
+  <input id="nm" maxlength="20" placeholder="Your name" value="${esc(store.get('cc.name')||'')}">
+  <button class="go" id="hostB">Host a mystery night</button>
+  <div class="row"><input id="cd" maxlength="4" placeholder="Game code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button id="joinB">Join</button></div>
+  <button id="soloB">Play alone as the detective</button>
+  <p class="msg" id="hm">${esc(msg||'')}</p></div>
+  <p style="margin-top:18px"><small>3 to 12 players. Everyone uses their own phone, in the same room. The story and the people in it are made up.</small></p>`;
+  const nm=()=>{const v=$('nm').value.trim();store.set('cc.name',v);return v;};
+  $('hostB').onclick=async()=>{try{$('hm').textContent='Opening the file...';ROOM=await rpc('cc_create',{p_name:nm()});store.set('cc.room',ROOM);enter();}catch(e){$('hm').textContent=e.message;}};
+  $('joinB').onclick=async()=>{try{$('hm').textContent='Joining...';ROOM=await rpc('cc_join',{p_code:$('cd').value,p_name:nm()});store.set('cc.room',ROOM);enter();}catch(e){$('hm').textContent=e.message;}};
+  $('soloB').onclick=soloStart;
+}
+function leave(){if(!confirmLeave())return;ROOM=null;store.set('cc.room',null);home();}
+function confirmLeave(){const b=$('lvB');if(b&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to leave';setTimeout(()=>{if(b){b.dataset.sure='';b.textContent='Leave game';}},3000);return false;}return true;}
+
+// ---------- the room ----------
+function stopPoll(){if(POLL){clearInterval(POLL);POLL=null;}}
+function enter(){stopPoll();LASTKEY='';SPUN=-1;TAB='file';tick();POLL=setInterval(tick,1500);}
+async function tick(){
+  if(!ROOM)return;
+  try{const d=await rpc('cc_state',{p_code:ROOM.code,p_token:ROOM.token});OFF=d.now-Date.now();S=d;
+    if(SPUN===-1)SPUN=d.spin?d.spin.n:0; // a flash from before you opened the page is not replayed
+    if(d.spin&&d.spin.n!==SPUN){SPUN=d.spin.n;flashRun(d.spin);}
+    const key=JSON.stringify([d.room,d.players,d.votes,d.reveal,d.me,TAB]);if(key!==LASTKEY){LASTKEY=key;render();}
+  }catch(e){if(/wasn't found/.test(e.message)){ROOM=null;store.set('cc.room',null);home('That game is over.');}}
+}
+const act=async(fn,extra)=>{try{await rpc(fn,Object.assign({p_code:ROOM.code,p_token:ROOM.token},extra||{}));tick();}catch(e){const m=$('gm');if(m)m.textContent=e.message;}};
+const charOf=k=>S.case.suspects.find(c=>c.k===k)||{n:'',role:''};
+function render(){
+  const r=S.room;
+  if(r.status==='lobby')return lobby();
+  $('tabs').hidden=false;
+  const tabs=[['file','Case file'],['me','My secret'],['people','People']];if(r.status!=='play')tabs.push(['end',r.status==='reveal'?'The truth':'Accuse']);
+  if(r.status==='accuse'&&TAB!=='end'&&!render.sent){render.sent=1;TAB='end';}if(r.status==='reveal'&&!render.rev){render.rev=1;TAB='end';}
+  $('tabs').innerHTML=tabs.map(t=>`<button data-t="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}</button>`).join('');
+  $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){TAB=b.dataset.t;LASTKEY='';render();window.scrollTo(0,0);}};
+  const head=`<div class="tag">${esc(S.case.file)}</div><h1>${esc(S.case.title)}</h1><p><small>${esc(S.case.place)} · Game ${esc(r.code)} · You are ${esc(S.me.name)}${S.me.team?', Team '+S.me.team:''}</small></p>`;
+  let h=head+hostBar();
+  if(TAB==='file')h+=fileView(S.case,r.round);
+  if(TAB==='me')h+=meView();
+  if(TAB==='people')h+=peopleView();
+  if(TAB==='end')h+=r.status==='reveal'?revealView():accuseView();
+  h+=`<p class="msg" id="gm"></p><button id="lvB" style="margin-top:20px">Leave game</button>`;
+  app.innerHTML=h;wire();
+}
+function lobby(){
+  $('tabs').hidden=true;const n=S.players.length;
+  app.innerHTML=`<div class="tag">${esc(S.case.file)}</div><h1>${esc(S.case.title)}</h1><div class="box" style="margin-top:14px;text-align:center"><small>Game code</small><div class="code">${esc(S.room.code)}</div><small>Friends tap Join and type this code.</small></div>
+  <h3>In the room (${n})</h3><div class="box">${S.players.map(p=>`<div class="pl"><div class="dot t1">${esc(p.name[0].toUpperCase())}</div><span><b>${esc(p.name)}${p.me?' (you)':''}</b><small>${p.host?'Host':'Ready'}</small></span></div>`).join('')}</div>
+  <div style="margin-top:14px" class="stack">${S.room.host?`<button class="go" id="stB" ${n<3?'disabled':''}>${n<3?'Waiting for at least 3 players':'Start the case'}</button>`:'<p><small>Waiting for the host to start.</small></p>'}
+  <p class="msg" id="gm"></p><button id="lvB">Leave game</button></div>`;
+  wire();
+}
+function hostBar(){
+  const r=S.room;if(!r.host||r.status==='reveal')return'';
+  if(r.status==='accuse')return`<div class="host"><b>Host</b><p style="margin:4px 0 8px"><small>${S.votes.done} of ${S.votes.teams} teams have locked in an answer.</small></p><button class="red" data-a="next">Reveal the truth</button></div>`;
+  return`<div class="host"><b>Host</b><p style="margin:4px 0 8px"><small>Folder ${r.round} of ${r.rounds}. Flash the phones to pick who asks a question.</small></p>
+  <div class="row"><button class="go" data-a="spin">Flash: who asks?</button>${S.votes.teams<S.players.length?'<button data-a="spinT">Flash a team</button>':''}</div>
+  <button style="margin-top:8px" data-a="next">${r.round<r.rounds?'Open folder '+(r.round+1):'Time to accuse'}</button></div>`;
+}
+const KIND={report:'Report',lab:'Lab',log:'Log',paper:'Paper',photo:'Photo',statement:'Statement',video:'Video'};
+function fileView(c,round){
+  let h=`<div class="box"><p style="margin:0">${esc(c.intro)}</p></div>`;
+  c.rounds.slice(0,round).forEach(rd=>{h+=`<h3>${esc(rd.t)}</h3>`+rd.cards.map(k=>`<div class="card"><i>${esc(KIND[k.kind]||'File')}</i><b>${esc(k.t)}</b>${esc(k.b)}</div>`).join('');});
+  if(round<c.rounds.length)h+=`<p><small>${c.rounds.length-round} more folder${c.rounds.length-round===1?'':'s'} still sealed.</small></p>`;
+  return h;
+}
+function meView(){
+  const m=S.me,c=charOf(m.ch),sh=m.sheet||{},li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  if(!SHOWN)return`<div class="box"><h2>You play ${esc(c.n)}</h2><p>${esc(c.role)}. ${esc(c.blurb)}</p><p><small>Your secret sheet is for your eyes only. Make sure nobody can see your screen.</small></p><button class="go" data-a="show">Show my secret sheet</button></div>`;
+  return`<div class="${m.killer?'secret':'box'}"><h2>${esc(c.n)}</h2><p>${esc(sh.who)}</p>
+  ${m.killer?`<h3 style="color:#ff8f86">Your orders</h3><ul>${li(sh.killer)}</ul>`:'<p><small>You are not the killer. Answer honestly, but you may keep your secrets until someone asks the right question or shows you the proof.</small></p>'}
+  <h3>What you say</h3><ul>${li(sh.say)}</ul>${(sh.hide||[]).length?`<h3>What you are hiding</h3><ul>${li(sh.hide)}</ul>`:''}<h3>What you know</h3><ul>${li(sh.know)}</ul>
+  <button data-a="hide" style="margin-top:8px">Hide my sheet</button></div>`;
+}
+function peopleView(){
+  const inplay=new Set(S.players.map(p=>p.ch));
+  return`<h3>At the table</h3><div class="box">${S.players.map(p=>{const c=charOf(p.ch);return`<div class="pl"><div class="dot t${p.team||1}">${p.team||''}</div><span><b>${esc(c.n)}</b><small>${esc(c.role)} · played by ${esc(p.name)}${p.me?' (you)':''}</small></span></div>`;}).join('')}</div>
+  <h3>In the file only</h3><div class="box">${S.case.suspects.filter(c=>!inplay.has(c.k)).map(c=>`<div class="pl"><span><b>${esc(c.n)}</b><small>${esc(c.role)}. ${esc(c.blurb)}</small></span></div>`).join('')||'<small>Everyone in the file is at the table.</small>'}</div>`;
+}
+const opts=(a,sel,ph)=>`<option value="">${ph}</option>`+a.map(x=>`<option value="${esc(x.k)}" ${sel===x.k?'selected':''}>${esc(x.n)}</option>`).join('');
+function accuseForm(c,v,btn){v=v||{};return`<div class="stack"><select id="aw">${opts(c.suspects,v.who,'Who did it?')}</select><select id="ax">${opts(c.weapons,v.weapon,'With what?')}</select><select id="am">${opts(c.motives,v.motive,'Why?')}</select><button class="go" data-a="${btn}">Lock in our answer</button></div>`;}
+function accuseView(){
+  const v=S.votes.mine;
+  return`<div class="box"><h2>Team ${S.me.team}: make your accusation</h2><p><small>Talk it over. Anyone on your team can lock in the answer, and you can change it until the host reveals the truth.${S.me.killer?' You are the killer: steer your team wrong if you can.':''}</small></p>${accuseForm(S.case,v,'vote')}${v?'<p class="msg">Your team\'s answer is locked in.</p>':''}</div>`;
+}
+function revealView(){
+  const R=S.reveal,sol=R.solution,name=k=>(S.case.suspects.find(c=>c.k===k)||{}).n||'No answer',w=k=>(S.case.weapons.find(x=>x.k===k)||{}).n||'',m=k=>(S.case.motives.find(x=>x.k===k)||{}).n||'';
+  return`<div class="secret"><h2>${esc(name(sol.who))} did it</h2><p><small>Played by ${esc(R.killer||'nobody at the table')} · ${esc(w(sol.weapon))}</small></p><p>${esc(sol.story)}</p></div>
+  <h3>${R.killer_wins?'The killer got away with it':'The killer was caught'}</h3><div class="box">${R.results.map(t=>`<div class="pl"><div class="dot t${t.team}">${t.team}</div><span><b>${t.score} of 5 points</b><small>${t.who?esc(name(t.who))+' · '+esc(w(t.weapon))+' · '+esc(m(t.motive)):'No answer locked in'}</small></span></div>`).join('')}</div><p><small>3 points for who, 1 for the weapon, 1 for the reason.</small></p>`;
+}
+function wire(){
+  const lv=$('lvB');if(lv)lv.onclick=leave;const st=$('stB');if(st)st.onclick=()=>act('cc_start');
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if(a==='show'||a==='hide'){SHOWN=a==='show';LASTKEY='';render();}
+    else if(a==='spin')act('cc_spin',{p_kind:'player'});else if(a==='spinT')act('cc_spin',{p_kind:'team'});
+    else if(a==='next'){b.disabled=true;act('cc_next');}
+    else if(a==='vote'){const w=$('aw').value,x=$('ax').value,m=$('am').value;if(!w||!x||!m){$('gm').textContent='Pick all three first.';return;}act('cc_vote',{p_who:w,p_weapon:x,p_motive:m});}
+    else if(a==='solo')soloCheck();});
+}
+
+// ---------- the flash: every phone runs the same sequence and it stops on one player or team ----------
+function flashRun(sp){
+  const F=$('flash'),team=sp.kind==='team',units=team?[...new Set(S.players.map(p=>p.team))].sort((a,b)=>a-b).map(t=>({id:String(t),name:'Team '+t})):S.players.map(p=>({id:p.id,name:p.name}));
+  const ti=units.findIndex(u=>u.id===sp.pick);if(ti<0||!units.length)return;
+  const mine=team?String(S.me.team):S.me.id,steps=units.length*2+ti+1,times=[];let t=0;for(let i=0;i<steps;i++){times.push(t);t+=90+330*Math.pow(i/steps,2);}
+  const t0=sp.at-OFF,late=Date.now()-(t0+t);
+  const end=()=>{const win=sp.pick===mine,rd=S.case.rounds[S.room.round-1]||{ask:[]};F.className='on '+(win?'win':'other');$('fT').textContent=win?(team?'YOUR TEAM ASKS':'YOU ASK'):sp.name+' asks';
+    $('fS').textContent=win?'Pick anyone and ask one question. Ideas:':'Answer in character if they pick you.';$('fQ').innerHTML=win?rd.ask.map(q=>`<li>${esc(q)}</li>`).join(''):'';$('fX').hidden=false;
+    if(win){try{navigator.vibrate&&navigator.vibrate([200,80,200]);}catch(e){}beep(880,350);}};
+  $('fX').onclick=()=>{F.className='';};$('fX').hidden=true;$('fQ').innerHTML='';
+  if(late>4000){return;}                      // too late to join in: skip it
+  F.className='on';$('fT').textContent='Who asks next?';$('fS').textContent='Watch your phone...';
+  times.forEach((ms,i)=>setTimeout(()=>{const u=units[i%units.length],me=u.id===mine;F.className='on '+(me?'lit':'');$('fT').textContent=u.name;$('fS').textContent='';if(me)beep(520,70);},Math.max(0,t0+ms-Date.now())));
+  setTimeout(end,Math.max(0,t0+t+250-Date.now()));
+}
+
+// ---------- alone: you are the detective ----------
+async function soloStart(){
+  $('hm').textContent='Opening the file...';
+  try{const c=await rpc('cc_solo',{p_case:'marina'});SOLO={c,round:1,asked:{},res:null,tab:'file'};soloRender();}catch(e){$('hm').textContent=e.message;}
+}
+function soloRender(){
+  const o=SOLO,c=o.c;$('tabs').hidden=false;
+  $('tabs').innerHTML=[['file','Case file'],['talk','Interviews'],['end',o.res?'The truth':'Accuse']].map(t=>`<button data-t="${t[0]}" class="${o.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){o.tab=b.dataset.t;soloRender();window.scrollTo(0,0);}};
+  let h=`<div class="tag">${esc(c.file)}</div><h1>${esc(c.title)}</h1><p><small>${esc(c.place)} · You are the detective</small></p>`;
+  if(o.tab==='file')h+=fileView(c,o.round)+(o.round<c.rounds.length?`<button class="go" id="sN">Open folder ${o.round+1}</button>`:'<p><small>That is the whole file. Talk to the people in it, then make your accusation.</small></p>');
+  if(o.tab==='talk')h+=c.suspects.map(s=>`<h3>${esc(s.n)}</h3><p><small>${esc(s.role)}. ${esc(s.blurb)}</small></p>`+s.qa.map((q,i)=>q.r>o.round?'':`<div class="q"><button data-q="${s.k}.${i}">${esc(q.q)}</button>${o.asked[s.k+'.'+i]?`<p>"${esc(q.a)}"</p>`:''}</div>`).join('')).join('')+(o.round<c.rounds.length?'<p><small>New folders open new questions.</small></p>':'');
+  if(o.tab==='end'){
+    if(!o.res)h+=`<div class="box"><h2>Make your accusation</h2><p><small>You get one. Read everything first.</small></p>${accuseForm(c,null,'solo')}</div>`;
+    else{const R=o.res,sol=R.solution,nm=(c.suspects.find(s=>s.k===sol.who)||{}).n,tick=b=>b?'Right':'Wrong';
+      h+=`<div class="secret"><h2>${R.score===5?'Case solved':R.who?'You got your killer':'The killer walks'}</h2><p><b>${R.score} of 5 points.</b> Who: ${tick(R.who)}. Weapon: ${tick(R.weapon)}. Reason: ${tick(R.motive)}.</p><h3>What happened</h3><p><b>${esc(nm)} did it.</b> ${esc(sol.story)}</p></div>`;}
+  }
+  h+=`<p class="msg" id="gm"></p><button id="sH" style="margin-top:20px">Back to the start</button>`;
+  app.innerHTML=h;wire();
+  const n=$('sN');if(n)n.onclick=()=>{o.round++;soloRender();};$('sH').onclick=()=>home();
+  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{o.asked[b.dataset.q]=1;soloRender();});
+}
+async function soloCheck(){
+  const w=$('aw').value,x=$('ax').value,m=$('am').value;if(!w||!x||!m){$('gm').textContent='Pick all three first.';return;}
+  try{SOLO.res=await rpc('cc_solo_check',{p_case:'marina',p_who:w,p_weapon:x,p_motive:m});soloRender();window.scrollTo(0,0);}catch(e){$('gm').textContent=e.message;}
+}
+if(ROOM&&ROOM.code&&ROOM.token)enter();else home();
+window.__cc={get S(){return S},flashRun,render,set S(v){S=v}};
+</script>
+</body>
+</html>
