@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hammer">
 <title>Hammer curling</title>
-<meta name="claude:search" content="Hammer is a playable curling game prototype. You tap the ice where your stone should finish, set the weight with a labelled meter from guard to peel, pick the turn, and the skip's broom shows where to aim. Then your 3D Headpin curler slides out and you tap to let go while the pace bar is green, and an overhead camera follows the stone while you hold to sweep. Ice changes speed and curl every game; red and yellow stones in a navy housing against a computer skip.">
+<meta name="claude:search" content="Hammer is a playable curling game prototype. You tap the ice where your stone should finish, set the weight with a labelled meter from guard to peel, pick the turn, and the skip's broom shows where to aim. Then your 3D Headpin curler slides out, you hold the line with your thumb and let go while the pace bar is green, and an overhead camera follows the stone while you hold to sweep. Ice changes speed and curl every game; red and yellow stones in a navy housing against a computer skip.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--navy:#0B2545;--panel:#12305A;--line:#2C4B74;--ink:#FFFFFF;--soft:#B9CCE0;--red:#C8102E;--yel:#F2C230;--ice:#F5FAFD}
@@ -106,6 +106,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #sg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(11,37,69,.82);border-radius:12px;padding:10px 12px;font-weight:600;text-align:center;pointer-events:none}
 #pace{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;text-align:center;font-weight:700;text-shadow:0 1px 2px #0B2545;background:rgba(11,37,69,.84);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:8px 10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #pbar{position:relative;height:26px;border-radius:9px;overflow:hidden;display:flex;box-shadow:0 0 0 2px #0B2545}#pbar i{display:block;height:100%}#pbar b{position:absolute;top:-3px;width:6px;height:32px;background:#fff;border-radius:2px;margin-left:-2px;box-shadow:0 0 0 1px #0B2545}
+#lbar{position:relative;height:18px;border-radius:9px;background:#3a4f6b;box-shadow:0 0 0 2px #0B2545;margin-top:2px}#lbar i{position:absolute;left:44%;width:12%;top:0;bottom:0;background:#3fbf6a;border-radius:4px}#lbar b{position:absolute;top:-4px;left:50%;width:8px;height:26px;background:#fff;border-radius:3px;margin-left:-4px;box-shadow:0 0 0 1px #0B2545}#llab{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#B9CCE0}#llab span:nth-child(2){color:#fff}
 #power{display:flex;flex-direction:column;gap:4px;flex:1}
 #wtRow{display:flex;gap:8px;align-items:center}#wtRow>button{width:44px;min-height:44px;font-size:24px;padding:0;flex:none}
 .pwh{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pwh b{font-weight:700;text-align:right}
@@ -179,7 +180,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <button id="pracJoin" hidden>⭐ Join to play real games</button>
 <button id="quitGo" hidden aria-label="Game menu: sound, music, how to play, leave">☰</button>
 <button id="zoom" hidden>Show guards</button>
-<div id="pace" hidden><span id="pword">Wait...</span><div id="pbar"><i style="width:65%;background:#3a4f6b"></i><i style="width:20%;background:#3fbf6a"></i><i style="width:13%;background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b></div><div id="plab"><span style="width:65%">Too light</span><span style="width:20%">Perfect</span><span style="width:13%">Heavy</span><span style="width:2%"></span></div><span>Tap anywhere to let go in the green. Hit the white band for a perfect throw.</span></div>
+<div id="pace" hidden><span id="pword">Wait...</span><div id="pbar"><i style="width:65%;background:#3a4f6b"></i><i style="width:20%;background:#3fbf6a"></i><i style="width:13%;background:#e8b33a"></i><i style="width:2%;background:#C8102E"></i><b id="pmk"></b></div><div id="plab"><span style="width:65%">Too light</span><span style="width:20%">Perfect</span><span style="width:13%">Heavy</span><span style="width:2%"></span></div><div id="lbar" aria-hidden="true"><i></i><b id="lmk"></b></div><div id="llab"><span>Left</span><span id="lword">Hold the line</span><span>Right</span></div><span id="phelp">Press and slide your thumb to hold the line on the broom. Lift to let go in the green.</span></div>
 <div id="load" hidden>Loading the curlers...</div>
 <div class="ov" id="start">
 <div class="card start">
@@ -196,7 +197,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div><span class="lbl">Release</span><div class="seg" id="optMode"><button data-v="swing" class="on">You time it</button><button data-v="simple">Automatic</button></div></div>
 </div>
 <div class="quick"><button id="storeGo"><i>🛒</i>Store</button><button id="leadGo"><i>🏆</i>Leaders</button><button id="howGo"><i>❓</i>How to play</button></div>
-<div id="stHow" class="how" hidden><p><b>1. Call the shot.</b> Tap where your stone should stop, or tap a stone to hit it.</p><p><b>2. Let go in the green.</b> Your curler slides out. Tap when the marker is in the green. White is perfect.</p><p><b>3. Sweep.</b> Hold the sweep button to carry the stone farther and straighter. Every game has different ice.</p></div>
+<div id="stHow" class="how" hidden><p><b>1. Call the shot.</b> Tap where your stone should stop, or tap a stone to hit it.</p><p><b>2. Hold the line, let go in the green.</b> Your curler slides out. Press and slide your thumb to keep the line on the broom, then lift when the marker is in the green. White is perfect.</p><p><b>3. Sweep.</b> Hold the sweep button to carry the stone farther and straighter. Every game has different ice.</p></div>
 <button id="acctOut" class="link" hidden>Sign out</button>
 </div>
 </div>
@@ -308,7 +309,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <button class="gm" id="gmSnd"><i>🔊</i>Sound<small id="gmSndS">On</small></button>
 <button class="gm" id="gmMus"><i>🎵</i>Music<small id="gmMusS">On</small></button>
 <button class="gm" id="gmHowB"><i>❓</i>How to play</button>
-<div id="gmHow"><b>1. Call the shot.</b> Tap where your stone should stop, or tap a stone to hit it. Set the weight and the turn.<br><b>2. Let go in the green.</b> Your curler slides out: tap when the marker is in the green. White is perfect.<br><b>3. Sweep.</b> Hold the sweep button to carry the stone farther and straighter. Every game has different ice.</div>
+<div id="gmHow"><b>1. Call the shot.</b> Tap where your stone should stop, or tap a stone to hit it. Set the weight and the turn.<br><b>2. Hold the line, let go in the green.</b> Your curler slides out: press and slide your thumb to keep the line on the broom, then lift when the marker is in the green. White is perfect.<br><b>3. Sweep.</b> Hold the sweep button to carry the stone farther and straighter. Every game has different ice.</div>
 <a class="gm" id="gmHp" href="https://headpin.ca/#play"><i>🎳</i>Switch to Headpin<small id="gmHpS">Your game is saved</small></a>
 <button class="gm bad" id="gmLeave"><i>✕</i>Leave game</button>
 </div>
@@ -529,7 +530,7 @@ function nextStone(){
 }
 function startAuto(team,s){
   if(G&&G.quit)return;
-  auto={t:0,team,s,manual:!!s.manual};phase='aislide';if(auto.manual){setupPace();$('pace').hidden=false;$('pmk').style.left='0%';const w=$('pword');w.textContent='Get set...';w.style.color='#B9CCE0';}showUI();H3D3reset();
+  auto={t:0,team,s,manual:!!s.manual};phase='aislide';if(auto.manual){lineStart();setupPace();$('pace').hidden=false;$('pmk').style.left='0%';const w=$('pword');w.textContent='Get set...';w.style.color='#B9CCE0';}showUI();H3D3reset();
   if(team===YEL)G.plan=s.nom<2.6?{stop:s.nom*s.nom/(2*A)-1.5}:null;
   curler={x:0,y:HACK+0.3,team,vy:0,hasStone:true,pose:'set',back:0,slide:0};
 }
@@ -643,7 +644,7 @@ $('wplus').onclick=()=>{if(!tgt)return;if(tgt.kind==='draw')tgt.y=Math.min(BACK-
 $('wminus').onclick=()=>{if(!tgt)return;if(tgt.kind==='draw')tgt.y=Math.max(HOGF+0.6,tgt.y-0.4);else if(tgt.level>0)tgt.level--;else tgt={kind:'draw',x:tgt.x,y:tgt.y-0.35};replan();};
 $('throwIt').onclick=()=>{
   if(phase!=='aim'||!plan)return;
-  $('throwIt').hidden=true;say(G.mode==='simple'?'Here it goes...':'Let go in the green!');
+  $('throwIt').hidden=true;say(G.mode==='simple'?'Here it goes...':'Press and hold the line. Lift in the green!');
   startAuto(RED,{bx:broom.x,v:plan.v,spin:turn,ang:0,kind:plan.kind,manual:G.mode!=='simple'});
 };
 // works out the throw your skip calls: speed at the hog line and the broom, read off today's ice.
@@ -675,6 +676,13 @@ function setupPace(){
 // what a release at pace p sends down the ice: a draw lands DRAWM metres long or short per unit of timing error
 // (white band = within 15 cm, green = within half a metre); hits gain or lose a little weight
 const DRAWM=10;
+// the line. Through the slide your aim drifts off the broom; slide your thumb to hold it. At the release the stone goes down the line you were holding:
+// up to LINEW metres left or right of the broom at the tee. The server replays the stone down that same line.
+const LINEW=0.6,lineBx=(bx,la)=>Math.max(-2.7,Math.min(2.7,bx+Math.max(-1.2,Math.min(1.2,+la||0))*LINEW)),LINE={on:false,t:0,p1:0,p2:0,amp:0,steer:0,hold:false,x0:0,s0:0,a:0};
+function lineStart(){const st=1-((typeof POW!=='undefined'&&POW.steady)||0);Object.assign(LINE,{on:true,t:0,p1:Math.random()*6.283,p2:Math.random()*6.283,amp:[0.5,0.75,0.95][G&&G.lvl!=null?G.lvl:1]*st,steer:0,hold:false,a:0});lineShow();}
+function lineNow(){return Math.max(-1.2,Math.min(1.2,LINE.amp*(0.62*Math.sin(2.3*LINE.t+LINE.p1)+0.38*Math.sin(4.1*LINE.t+LINE.p2))+LINE.steer));}
+function lineShow(){const m=$('lmk');if(!m)return;m.style.left=(50+LINE.a*40)+'%';const ok=Math.abs(LINE.a)<=0.15,w=$('lword');m.style.background=ok?'#fff':'#e8b33a';if(w){w.textContent=ok?'On the broom':LINE.a<0?'Drifting left':'Drifting right';w.style.color=ok?'#3fbf6a':'#e8b33a';}}
+function lineStep(dt){if(!LINE.on)return;LINE.t+=dt;LINE.a=lineNow();lineShow();}
 function relShot(s,p){
   const e=p-PACE.best,kind=s.kind||'draw';let v;
   if(kind==='draw'){const A0=ICE.A;v=Math.sqrt(Math.max(0.05,s.v*s.v+2*A0*e*DRAWM));}
@@ -687,15 +695,18 @@ function relShot(s,p){
 function paceOf(y){return(y-(HACK+0.3))/(0-(HACK+0.3));}
 function release(){
   if(phase!=='aislide'||!auto||!auto.manual||curler.pose!=='slide')return;
-  const p=paceOf(curler.y),s=auto.s;
-  const r=relShot(s,p),v=r.v,ang=r.ang;
+  const p=paceOf(curler.y),s=auto.s,la=Math.round(LINE.a*1000)/1000;LINE.on=false;LINE.hold=false;
+  const r=relShot(s,p),v=r.v,ang=r.ang,bxL=lineBx(s.bx,la);
   const off=(s.kind||'draw')==='draw'?`${Math.abs(r.e*DRAWM).toFixed(1)} m ${r.e<0?'short':'long'}`:`${Math.round(Math.abs(r.m-1)*100)||'under 1'}% ${r.e<0?'light':'heavy'}`;
   const msg=p>=PACE.p0&&p<=PACE.p1?'Perfect release! Right on the call.':p<PACE.ok0?`Early: about ${off}.`:p<=PACE.ok1?`Good release: about ${off}.`:`Late: about ${off}.`;
+  const wide=Math.abs(bxL-s.bx),lmsg=Math.abs(la)<=0.15?' Right on the broom.':` About ${wide.toFixed(1)} m ${la<0?'left':'right'} of the broom.`;
   auto=null;$('pace').hidden=true;
-  if(G.ranked)RK.last={bx:s.bx,v:s.v,spin:s.spin,kind:s.kind||'draw',p};
-  deliver(RED,s.bx,v,s.spin,G.ranked?(HACK+0.3)*(1-p):curler.y,ang);say(msg+' Sweep!');
+  if(G.ranked)RK.last={bx:bxL,v:s.v,spin:s.spin,kind:s.kind||'draw',p};
+  deliver(RED,bxL,v,s.spin,G.ranked?(HACK+0.3)*(1-p):curler.y,ang);say(msg+lmsg+' Sweep!');
 }
-stage.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.ov'))return; /* a tap on a pop-up is never a release */if(phase==='aislide'&&auto&&auto.manual){e.preventDefault();release();}});
+stage.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.ov'))return; /* a tap on a pop-up is never a release */if(phase==='aislide'&&auto&&auto.manual){e.preventDefault();LINE.hold=true;LINE.x0=e.clientX;LINE.s0=LINE.steer;try{stage.setPointerCapture(e.pointerId);}catch(_){}}});
+stage.addEventListener('pointermove',e=>{if(!LINE.hold||!LINE.on)return;LINE.steer=LINE.s0+(e.clientX-LINE.x0)/Math.max(120,stage.clientWidth*0.3);});
+['pointerup','pointercancel'].forEach(x=>stage.addEventListener(x,e=>{if(!LINE.hold)return;LINE.hold=false;if(x==='pointerup'&&phase==='aislide'&&auto&&auto.manual)release();}));
 function sg(t){$('sg').textContent=t;$('sg').hidden=!t;}
 $('shots').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -875,17 +886,17 @@ function frame(t){
   }
   if(phase==='aislide'&&auto&&curler&&(!$('quitov').hidden||!$('gmov').hidden)){} // paused while the game menu or the Leave check is open
   else if(phase==='aislide'&&auto&&curler){
-    if(auto.team===YEL)dt*=1.6;auto.t+=dt;const a=auto.t;
+    if(auto.team===YEL)dt*=1.6;auto.t+=dt;const a=auto.t;if(auto.manual)lineStep(dt);
     if(a<0.5){curler.back=0;}
     else if(a<1.2){curler.back=Math.min(1,(a-0.5)/0.6)*0.8;}
     else{curler.pose='slide';curler.slide=Math.min(1,curler.slide+dt*3);curler.back=Math.max(0,curler.back-dt*4);curler.y+=dt*(auto&&auto.manual?2.6+(a-1.2)*2.2:2.4+(a-1.2)*1.3);
       if(auto.manual){const p=paceOf(curler.y);$('pace').hidden=false;$('pmk').style.left=(Math.min(1,p)*100)+'%';
         const w=$('pword');w.textContent=p<PACE.ok0-0.12?'Steady...':p<PACE.ok0?'Almost...':p<=PACE.ok1?'NOW!':'Heavy!';w.style.color=p<PACE.ok0?'#B9CCE0':p<=PACE.ok1?'#3fbf6a':'#e8b33a';
-        if(p>=0.98){const s0=auto.s;auto=null;$('pace').hidden=true;curler.hasStone=false;phase='wait';G.n++;say('Hog line violation: you held on too long. The stone is removed.');
+        if(p>=0.98){const s0=auto.s;auto=null;LINE.on=false;LINE.hold=false;$('pace').hidden=true;curler.hasStone=false;phase='wait';G.n++;say('Hog line violation: you held on too long. The stone is removed.');
           if(G.ranked){RK.last={bx:s0.bx,v:s0.v,spin:s0.spin,kind:s0.kind||'draw',p:0.99};RK.sweeps=[];setTimeout(()=>{curler=null;rkSend();},1200);}else setTimeout(()=>{curler=null;nextStone();},1800);}}
       else{if(auto.relAt===undefined)auto.relAt=auto.team===RED?PACE.best+gauss()*0.03:(auto.s.relP!=null?auto.s.relP:0.8);
         if(paceOf(curler.y)>=auto.relAt){const s=auto.s,me=curler.team===RED,p=paceOf(curler.y);auto=null;
-          const r=me?relShot(s,p):null;deliver(curler.team,s.bx,me?r.v:s.v,s.spin,G.ranked&&!me?(s.yRel!=null?s.yRel:(HACK+0.3)*(1-0.8)):curler.y,me?r.ang:s.ang);}}}
+          const r=me?relShot(s,p):null;deliver(curler.team,me?lineBx(s.bx,gauss()*0.2):s.bx,me?r.v:s.v,s.spin,G.ranked&&!me?(s.yRel!=null?s.yRel:(HACK+0.3)*(1-0.8)):curler.y,me?r.ang:s.ang);}}}
   }
   if(phase==='run'&&G){
     let aiSw=false;
