@@ -80,6 +80,7 @@ button.link{background:none;border:0;color:var(--soft);text-decoration:underline
 .ldr{display:flex;align-items:center;gap:10px;background:#13304f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
 .ldr div{flex:1;min-width:0}.ldr b{display:block;font-size:15px}.ldr small{display:block;font-size:12.5px;opacity:.85;line-height:1.3}.ldr .st{color:#F2C230;font-size:17px;letter-spacing:1px;white-space:nowrap}
 .ldr button{flex-shrink:0;min-height:40px;padding:6px 14px;border-radius:10px;font-weight:800}.ldr.won{border-color:#3fbf6a}
+#lesGo{position:sticky;bottom:0;box-shadow:0 -10px 14px 6px #0d2847}#lesov ol{margin:4px 0 10px;padding-left:22px;font-size:14px;line-height:1.45}#lesov ol li{margin-bottom:3px}#lesWhat{font-size:15px;line-height:1.45;margin:6px 0 8px}.ldr.lock{opacity:.6}
 .ldh{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-top:4px}.ldsoon{font-size:13px;opacity:.8;margin:0}
 .modes{display:flex;gap:10px}.modes:not(:has(button:not([hidden]))){display:none}
 .modes button{flex:1;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;min-height:70px;padding:10px 12px;border-radius:14px;gap:2px}
@@ -247,6 +248,19 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div id="ladList"></div>
 <p id="ladMsg" class="lbl" style="color:#F2C230;min-height:1.2em;margin:0"></p>
 <button class="go" id="ladX">Close</button>
+</div>
+</div>
+<div class="ov" id="lesov" hidden>
+<div class="card">
+<p class="ldh" id="lesK" style="margin:0"></p>
+<h2 id="lesT" style="margin-top:2px"></h2>
+<p id="lesWhat"></p>
+<div class="ldh">When to use it</div><p id="lesWhen" class="ldsoon" style="opacity:1"></p>
+<div class="ldh">How to throw it</div><ol id="lesHow"></ol>
+<div class="ldh">Your three stones</div><ol id="lesSteps"></ol>
+<p id="lesMsg" class="lbl" style="color:#F2C230;min-height:1.2em;margin:0"></p>
+<button id="lesX">Back</button>
+<button class="go" id="lesGo">Start</button>
 </div>
 </div>
 <div class="ov" id="leadov" hidden>
@@ -551,7 +565,7 @@ function nextStone(){
   if(G.n>=STONES()){endOfEnd();return;}
   live=null;sweeping=false;lastLive=null;lastCurler=null;
   if(thrower()===RED){phase='aim';cam.goal=BACK+0.7;shotLine=null;plan=null;showUI();tgt=null;plan=null;showPower();
-    {const k=G.practice?G.n+1:Math.floor(G.n/2)+1,first=G.end===1&&k===1,hit=G.stones.some(s=>s.in);say(`${G.practice?'Practice stone':'Stone'} ${k} of ${EACH()}${!G.practice&&k===EACH()?' · your last':''}. `+(first?'Tap where your stone should stop, or tap a stone to hit it.':`Tap to call the shot${hit?' or tap a stone to hit it':''}.`)+(!G.practice&&G.n<5?' Free guard zone.':''));if(G.drill)say(`Stone ${DK.res.length+1} of 3. ${DRILL[G.drill].goal} ${DRILL[G.drill].how}`);}}
+    {const k=G.practice?G.n+1:Math.floor(G.n/2)+1,first=G.end===1&&k===1,hit=G.stones.some(s=>s.in);say(`${G.practice?'Practice stone':'Stone'} ${k} of ${EACH()}${!G.practice&&k===EACH()?' · your last':''}. `+(first?'Tap where your stone should stop, or tap a stone to hit it.':`Tap to call the shot${hit?' or tap a stone to hit it':''}.`)+(!G.practice&&G.n<5?' Free guard zone.':''));if(G.drill){const k=DK.res.length;if(DK.want){turn=DK.want;$('tin').classList.toggle('on',turn===1);$('tout').classList.toggle('on',turn===-1);}say(`Stone ${k+1} of 3. ${DRILL[G.drill].steps[k]||DRILL[G.drill].goal}`);}}}
   else{phase='ai';showUI();cam.goal=BACK+0.7;say(`${NAME[YEL]}'s skip is reading the house…`);
     setTimeout(()=>{const s=aiShot();broom.ai=s.bx;setTimeout(()=>startAuto(YEL,s),250);},150);}
 }
@@ -882,6 +896,8 @@ function draw(){
     if(Math.abs(X(tgt.x)-sx)>10){cx.strokeStyle=i.col;cx.lineWidth=3;cx.beginPath();cx.moveTo(sx,sy);cx.quadraticCurveTo(sx,ey,ex,ey);cx.stroke();
       const d=Math.sign(ex-sx);cx.fillStyle=i.col;cx.beginPath();cx.moveTo(ex+d*4,ey);cx.lineTo(ex-d*8,ey-6);cx.lineTo(ex-d*8,ey+6);cx.fill();}
   }
+  if(phase==='aim'&&G&&G.drill&&!tgt){const c=dkCoach();if(c){const t=performance.now()/260,rr=R*view.s+7+Math.sin(t)*4;cx.strokeStyle='#F2C230';cx.lineWidth=4;cx.setLineDash([6,5]);cx.beginPath();cx.arc(X(c[0]),Y(c[1]),rr,0,7);cx.stroke();cx.setLineDash([]);
+    cx.font='800 13px Inter,sans-serif';const lab='Tap here',tw=cx.measureText(lab).width;cx.fillStyle='rgba(11,37,69,.9)';cx.beginPath();cx.roundRect(X(c[0])-tw/2-8,Y(c[1])+rr+6,tw+16,22,8);cx.fill();cx.fillStyle='#F2C230';cx.fillText(lab,X(c[0])-tw/2,Y(c[1])+rr+22);}}
   for(const s of(G?G.stones:[]))if(s.in)stone(s,s===live);
   // sweepers
   if(live&&live.in&&live.mv&&live.y<TEEF+0.5){
@@ -1522,12 +1538,77 @@ stage.addEventListener('pointerdown',()=>{if(RK.retry&&G&&G.ranked){RK.retry=fal
 // It runs on the ranked machinery (G.ranked) with G.drill set to the challenge.
 const DRILL_URL=SBCFG.url+'/functions/v1/hammer-drill';
 const DRILL={
-  draw_button:{name:'Draw to the button',goal:'Stop your stone on the red ring or closer.',how:'Tap the middle of the rings, then let go in the green.',yes:'On the red. That\'s a star!',no:'No star: it didn\'t stop on the red ring.'},
-  takeout:{name:'Clean takeout',goal:'Knock the yellow stone out of the rings.',how:'Tap the yellow stone to hit it.',yes:'It\'s out. That\'s a star!',no:'No star: the yellow stone is still in the rings.'},
-  centre_guard:{name:'Centre guard',goal:'Stop your stone in front of the rings, on the centre line.',how:'Tap the centre line a little in front of the rings.',yes:'A good guard. That\'s a star!',no:'No star: a guard stops in front of the rings, near the centre line.'}};
-const LADSOON={1:'Come around a guard, hit and roll, the freeze.',2:'Raise and tap-back, peeling guards, the double takeout.',3:'Using the hammer: blank an end, score two, steal.',4:'Reading the scoreboard: protect a lead, come from behind.'};
-let LAD=null,DK={id:null,key:null,res:[],n:0};
+  draw_button:{name:'Draw to the button',goal:'Stop your stone on the red ring or closer.',
+    what:'A draw is a stone that stops in the rings. It is how you score: at the end, the stone closest to the middle counts.',
+    when:'When the rings are open, or when you need a stone closer to the middle than theirs.',
+    how:['Tap the middle of the rings. That is where your stone should stop.','Pick the turn. In curls to the right, Out curls to the left. You need both, so you can come at the middle from either side.','Hold the line with your thumb and let go in the green. Sweep if it looks short.'],
+    steps:['Draw with the In turn (it curls right).','Draw with the Out turn (it curls left).','Draw with the turn you like best.'],
+    yes:'On the red. That\'s a star!',no:'No star: it didn\'t stop on the red ring.'},
+  centre_guard:{name:'Centre guard',goal:'Stop your stone in front of the rings, on the centre line.',
+    what:'A guard is a stone you stop on purpose in front of the rings. It doesn\'t score. It blocks the path, so stones behind it are hard to hit.',
+    when:'Early in an end, mostly when you don\'t have the last stone. You set a guard, then hide a stone behind it and try to steal.',
+    how:['Tap the centre line a little in front of the rings.','It needs less weight than a draw. Let go in the green and don\'t sweep unless it is very short.','Learn it with both turns.'],
+    steps:['Guard with the In turn.','Guard with the Out turn.','Guard with the turn you like best.'],
+    yes:'A good guard. That\'s a star!',no:'No star: a guard stops in front of the rings, near the centre line.'},
+  corner_guard:{name:'Corner guard',goal:'Stop your stone in front of the rings, off to one side.',
+    what:'A corner guard is a guard out to the side, not in the middle. It leaves the middle of the sheet open.',
+    when:'When you have the last stone (the hammer). You hide stones behind corner guards on the sides and keep the middle clear for your last draw. That is how you score two or more.',
+    how:['Tap in front of the rings, well left or right of the centre line.','Guard weight, like the centre guard.','Learn both sides. In a game you use the side that is open.'],
+    steps:['Set a corner guard on the left.','Set a corner guard on the right.','Set a corner guard on the side you like.'],
+    yes:'A good corner guard. That\'s a star!',no:'No star: it has to stop in front of the rings and off to that side.'},
+  takeout:{name:'Takeout',goal:'Knock the yellow stone out of the rings.',
+    what:'A takeout is a hard stone that knocks their stone out of the rings, so it can\'t score.',
+    when:'When their stone is counting and you want it gone. When you are ahead, takeouts keep the rings clean.',
+    how:['Tap the yellow stone. The weight moves to Hit.','Fast stones curl less, so the aim is almost straight at it.','Let go in the green. Sweeping keeps a hit straighter.'],
+    steps:['Take out the stone on the left.','Take out the stone on the right.','Take out the stone behind the button.'],
+    yes:'It\'s out. That\'s a star!',no:'No star: the yellow stone is still in the rings.'},
+  hit_stay:{name:'Hit and stay',goal:'Knock the yellow stone out and keep your own stone in the rings.',
+    what:'Hit their stone square on the nose and your stone stops where theirs was. You take a stone away and leave one of your own to count.',
+    when:'Any time their stone is in the rings and you want to score, not just clear.',
+    how:['Tap the yellow stone.','Aim for the middle of it. A thin hit sends your stone rolling out the side.','Let go in the green and hold your line. This one is about accuracy.'],
+    steps:['Hit the stone on the button and stay.','Hit the stone on the left and stay.','Hit the stone on the right and stay.'],
+    yes:'Out, and yours stayed. That\'s a star!',no:'No star: their stone has to leave the rings and yours has to stay in.'},
+  come_around:{name:'Come around',goal:'Curl your stone around the guard and stop it in the rings behind it.',
+    what:'A come-around is a draw that curls past a guard and stops behind it. Hidden there, it is very hard for them to hit.',
+    when:'To steal when you don\'t have the hammer, or to pile up points when you do. It is the main reason guards are thrown.',
+    how:['Tap the rings right behind the guard.','Pick the turn that curls the stone in behind the guard: In curls right, Out curls left.','Draw weight. Too heavy and it slides out the back. Sweep only if it will hit the guard or stop short.'],
+    steps:['Come around your guard on the centre line.','Come around your guard left of centre.','Come around their yellow guard.'],
+    yes:'Buried behind the guard. That\'s a star!',no:'No star: it has to stop in the rings behind the guard, and the guard has to stay put.'},
+  freeze:{name:'Freeze',goal:'Stop your stone right in front of the yellow stone, almost touching it.',
+    what:'A freeze is a soft draw that stops against the front of another stone. Two stones stuck together are very hard to knock out.',
+    when:'When their stone is sitting too well to remove, or you are behind and need stones to stay in play.',
+    how:['Tap just in front of the yellow stone, on the side nearer to you.','Draw weight, a touch light. It is better to be a little short than to bump their stone.','Leave the sweeping unless it is clearly short.'],
+    steps:['Freeze to the stone near the button.','Freeze to the stone on the left.','Freeze to the stone on the right.'],
+    yes:'Frozen to it. That\'s a star!',no:'No star: it has to stop right in front of their stone without knocking it away.'},
+  raise:{name:'Raise',goal:'Bump your own red stone into the rings.',
+    what:'A raise taps one of your own stones forward. Your guard becomes a stone that counts.',
+    when:'When the way to the rings is blocked, or on straight ice where a come-around won\'t curl enough.',
+    how:['Tap your red stone in front of the rings.','Press \u2212 until the weight says Tap-back. A full takeout would send it out the back.','Hit it square so it goes straight in.'],
+    steps:['Raise the stone on the centre line.','Raise the stone left of centre.','Raise the stone right of centre.'],
+    yes:'Raised into the rings. That\'s a star!',no:'No star: your red stone has to finish in the rings.'},
+  peel:{name:'Peel',goal:'Clear the yellow guard right off the sheet.',
+    what:'A peel is a very hard hit on a guard. The guard and your own stone both leave play, so nobody can hide behind it.',
+    when:'When you are ahead. No guards means no come-arounds, and a simple game that protects your lead. Early in an end the rules protect guards, so the peel comes a few stones in.',
+    how:['Tap the yellow guard.','Press + until the weight says Peel.','Fast stones barely curl. Hold your line and let go in the green.'],
+    steps:['Peel the centre guard.','Peel the guard on the left.','Peel the guard on the right.'],
+    yes:'Gone. That\'s a star!',no:'No star: the guard has to leave the sheet.'},
+  regionals_final:{name:'Regionals test: build an end',goal:'Guard, come around it, then hit and stay, all on one sheet.',final:true,
+    what:'Three stones in a row on one sheet, the way a team builds an end: a guard, a stone hidden behind it, then a hit that stays to count.',
+    when:'Pass this and you leave Regionals for Provincials.',
+    how:['The stones stay on the ice between throws.','A stone that misses is not replaced. You need all three to pass.','Think about which turn gets you behind your own guard.'],
+    steps:['Set a centre guard.','Draw into the rings near the middle, behind your guard.','A yellow stone has come in. Hit it and keep your stone in the rings.'],
+    yes:'That one counts. That\'s a star!',no:'No star on that one.'},
+  club_final:{name:'Club test: put it together',goal:'Guard, draw, then take out, all on one sheet.',final:true,
+    what:'This is how a real end is built. You play three stones in a row on the same sheet, one of each strategy.',
+    when:'Pass this and you leave Club for Regionals.',
+    how:['The stones stay on the ice between throws, like a real end.','A stone that misses is not replaced. You need all three to pass.','Take your time on each call.'],
+    steps:['Set a centre guard.','Draw a stone into the rings.','A yellow stone has come in. Take it out.'],
+    yes:'That one counts. That\'s a star!',no:'No star on that one.'}};
+const LADSOON={2:'With the hammer: keep the middle open, score two, blank the end, the double takeout.',3:'Without the hammer: control the middle, steal an end, hold them to one.',4:'The scoreboard: protect a lead, come from behind, the last end.'},LADABOUT={0:'The shots every curler needs.',1:'Playing around the stones already on the ice.'};
+let LAD=null,DK={id:null,key:null,res:[],n:0,want:0,coach:null};
 const stars=n=>'\u2605'.repeat(n)+'\u2606'.repeat(3-n);
+// where the coach wants the tap for this stone (sent by the server with each stone)
+const dkCoach=()=>G&&G.drill&&Array.isArray(DK.coach)?DK.coach:null;
 async function dkCall(body){
   const {data}=await SB.auth.getSession();const ses=data&&data.session;if(!ses)throw new Error('Sign in to play challenges.');
   const r=await fetch(DRILL_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ses.access_token,apikey:SBCFG.key},body:JSON.stringify(body)});
@@ -1535,24 +1616,24 @@ async function dkCall(body){
 }
 async function ladState(){
   const sub=$('ladSub');if(!sub)return;
-  if(!SB||!USER){LAD=null;sub.textContent='Learn the strategy. Earn XP. Move up.';return;}
+  if(!SB||!USER){LAD=null;sub.textContent='Learn the strategy. Master each level. Move up.';return;}
   try{const {data,error}=await SB.rpc('hammer_ladder');if(error)throw error;LAD=data;
     const mine=LAD.drills.filter(d=>d.tier===LAD.tier),ok=mine.filter(d=>d.stars>=3).length;
-    sub.textContent=`${LAD.tier_name} level \u00b7 ${mine.length?`${ok} of ${mine.length} strategies mastered`:`${LAD.xp.toLocaleString()} XP`}`;}catch(e){}
+    sub.textContent=`${LAD.tier_name} level \u00b7 ${mine.length?`${ok} of ${mine.length} strategies mastered`:'new strategies coming soon'}`;}catch(e){}
 }
 function ladRender(){
   const L=LAD;if(!L){$('ladTrack').innerHTML='';$('ladNext').textContent='Loading\u2026';$('ladList').innerHTML='';return;}
   $('ladTrack').innerHTML=L.tiers.map(t=>`<span class="${t.tier<L.tier?'done':t.tier===L.tier?'on':''}">${esc(t.name)}</span>`).join('');
-  const nx=L.next,cur=L.tiers.find(t=>t.tier===L.tier);
-  $('ladFill').style.width=(nx?Math.max(3,Math.min(100,(L.xp-cur.xp)/(nx.xp-cur.xp)*100)):100)+'%';
-  $('ladNext').textContent=!nx?`You're at Worlds with ${L.xp.toLocaleString()} XP.`
-    :`You have ${L.xp.toLocaleString()} XP. To reach ${nx.name}: `+(!nx.ready?'new challenges are coming soon.':[nx.need_xp>0?`${nx.need_xp.toLocaleString()} more XP`:'',nx.need_drills>0?`master ${nx.need_drills} more strateg${nx.need_drills===1?'y':'ies'}`:''].filter(Boolean).join(' and ')+'.');
-  const mine=L.drills.filter(d=>d.tier===L.tier);
-  let h=`<div class="ldh">${esc(L.tier_name)} strategies</div>`;
-  h+=mine.length?mine.map(d=>{const D=DRILL[d.drill]||{name:d.drill,goal:''};return`<div class="ldr ${d.stars>=3?'won':''}"><div><b>${esc(D.name)}</b><small>${esc(D.goal)}</small><span class="st">${stars(d.stars)}</span>${d.stars>=3?' <small style="display:inline">Mastered</small>':''}</div><button data-d="${d.drill}" class="${d.stars>=3?'':'go'}">${d.tries?(d.stars>=3?'Play':'Try again'):'Play'}</button></div>`;}).join('')
-    :`<p class="ldsoon">${esc(LADSOON[L.tier]||'')} These challenges are coming soon. Keep earning XP in ranked games.</p>`;
-  if(nx&&mine.length&&LADSOON[nx.tier])h+=`<div class="ldh">Next: ${esc(nx.name)}</div><p class="ldsoon">${esc(LADSOON[nx.tier])}</p>`;
-  h+=`<p class="ldsoon">Each challenge is 3 stones. Every stone that does the job is a star, worth 100 XP the first time. Get all 3 to master it. You also earn XP in every game.</p>`;
+  const nx=L.next,mine=L.drills.filter(d=>d.tier===L.tier),ok=mine.filter(d=>d.stars>=3).length;
+  $('ladFill').style.width=(mine.length?Math.max(3,ok/mine.length*100):100)+'%';
+  $('ladNext').textContent=!nx?'You\'re at Worlds.':!nx.ready?`You\'ve reached ${L.tier_name}. Its strategies are coming soon.`
+    :`The only way to reach ${nx.name} is to master every ${L.tier_name} strategy. ${ok} of ${mine.length} done.`;
+  const open=mine.filter(d=>!d.final).every(d=>d.stars>=3);
+  let h=`<div class="ldh">${esc(L.tier_name)} strategies</div>`+(LADABOUT[L.tier]?`<p class="ldsoon" style="margin-bottom:4px">${esc(LADABOUT[L.tier])}</p>`:'');
+  h+=mine.length?mine.map(d=>{const D=DRILL[d.drill]||{name:d.drill,goal:''},lock=d.final&&!open;return`<div class="ldr ${d.stars>=3?'won':''} ${lock?'lock':''}"><div><b>${esc(D.name)}</b><small>${esc(lock?'Master the other strategies to open this test.':D.goal)}</small><span class="st">${stars(d.stars)}</span>${d.stars>=3?' <small style="display:inline">Mastered</small>':''}</div>${lock?'<span style="font-size:22px">\uD83D\uDD12</span>':`<button data-d="${d.drill}" class="${d.stars>=3?'':'go'}">${d.stars>=3?'Replay':d.tries?'Try again':'Learn'}</button>`}</div>`;}).join('')
+    :`<p class="ldsoon">${esc(LADSOON[L.tier]||'')} These are coming soon.</p>`;
+  if(nx&&mine.length){const nn=L.drills.filter(d=>d.tier===nx.tier&&!d.final).map(d=>(DRILL[d.drill]||{}).name).filter(Boolean);h+=`<div class="ldh">Next: ${esc(nx.name)}</div><p class="ldsoon">${esc(nn.length?(LADABOUT[nx.tier]||'')+' '+nn.join(', ')+'.':LADSOON[nx.tier]||'')}</p>`;}
+  h+=`<p class="ldsoon">Each strategy starts with a short lesson, then 3 stones. A stone that does the job is a star. Get all 3 in one go to master it. New stars also pay 100 XP each.</p>`;
   $('ladList').innerHTML=h;
 }
 async function ladOpen(){
@@ -1561,16 +1642,26 @@ async function ladOpen(){
 }
 $('ladGo').onclick=ladOpen;$('ladX').onclick=()=>{$('ladov').hidden=true;};
 $('ladov').addEventListener('click',e=>{if(e.target.id==='ladov')$('ladov').hidden=true;});
-$('ladList').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)dkStart(b.dataset.d,b);});
+$('ladList').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)lesOpen(b.dataset.d);});
+// the lesson before a challenge: what the strategy is, when to use it, how to throw it, and the three stones you'll be asked for
+function lesOpen(key){
+  const D=DRILL[key];if(!D)return;DK.pick=key;
+  const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('lesK').textContent=D.final?'Level test':'Lesson';$('lesT').textContent=D.name;$('lesWhat').textContent=D.what;$('lesWhen').textContent=D.when;
+  $('lesHow').innerHTML=li(D.how);$('lesSteps').innerHTML=li(D.steps);$('lesMsg').textContent='';$('lesGo').disabled=false;
+  $('ladov').hidden=true;$('lesov').hidden=false;
+}
+$('lesX').onclick=()=>{$('lesov').hidden=true;$('ladov').hidden=false;};
+$('lesGo').onclick=()=>dkStart(DK.pick,$('lesGo'));
 async function dkStart(key,btn){
-  if(!DRILL[key])return;if(btn)btn.disabled=true;$('ladMsg').textContent='Setting up the ice...';
+  if(!DRILL[key])return;if(btn)btn.disabled=true;$('lesMsg').textContent='Setting up the ice...';
   try{const d=await dkCall({action:'start',drill:key,curler:char});
-    DK={id:d.id,key,res:[],n:d.state.n};RK.queue=[];RK.final=null;RK.result=null;RK.sweeps=[];RK.last=null;RK.retry=false;RK.cur=null;RK.endEv=null;
-    $('ladov').hidden=true;$('start').hidden=true;await loadCast();
+    DK={id:d.id,key,res:[],n:d.state.n,want:d.want||0,coach:d.coach||null};RK.queue=[];RK.final=null;RK.result=null;RK.sweeps=[];RK.last=null;RK.retry=false;RK.cur=null;RK.endEv=null;
+    $('ladov').hidden=true;$('lesov').hidden=true;$('start').hidden=true;await loadCast();
     G={per:d.state.per||6,ends:1,lvl:1,mode:'swing',ranked:true,drill:key,practice:false,end:1,scores:[[],[]],hammer:RED,first:RED,stones:[],n:0,stam:100,ice:{...d.state.ice}};ICE=G.ice;
     phase='wait';gearLook();rkSync(d.state);rkBadge();say(`${DRILL[key].name}. ${DRILL[key].goal}`);
     const g0=G;setTimeout(()=>{if(G===g0&&!g0.quit)nextStone();},1500);
-  }catch(e){$('ladMsg').textContent=e.message||'That didn\'t work. Try again.';if(btn)btn.disabled=false;}
+  }catch(e){$('lesMsg').textContent=e.message||'That didn\'t work. Try again.';if(btn)btn.disabled=false;}
 }
 function dkLeave(msg){
   const g0=G;quitReset();if(g0){g0.quit=true;g0.drill=null;g0.ranked=false;g0.stones=[];}RK.retry=false;
@@ -1582,17 +1673,17 @@ async function dkSend(){
     const d=await dkCall({action:'throw',id:DK.id,n:DK.n,bx:t.bx,v:t.v,spin:t.spin,kind:t.kind,p:t.p,sweeps:RK.sweeps});
     if(G!==g0||g0.quit)return;
     rkSnap(d.stones);DK.res=d.res||[];drawBoard();rkBadge();const D=DRILL[DK.key];
-    say(d.ok?'\u2605 '+D.yes:d.note==='hog_hold'?'No star: you held on past the hog line.':d.note==='hog'?'No star: the stone didn\'t reach the far hog line.':D.no);
+    say(d.ok?'\u2605 '+D.yes:d.note==='turn'?`No star: this one had to be the ${DK.want===1?'In':'Out'} turn.`:d.note==='hog_hold'?'No star: you held on past the hog line.':d.note==='hog'?'No star: the stone didn\'t reach the far hog line.':D.no);
     if(d.ok)sndPlay('crowd_clap',0.6);
-    setTimeout(()=>{if(G!==g0||g0.quit)return;if(d.done){dkResult(d.result);return;}DK.n=d.next.n;rkSync(d.next);rkBadge();nextStone();},2000);
+    setTimeout(()=>{if(G!==g0||g0.quit)return;if(d.done){dkResult(d.result);return;}DK.n=d.next.n;DK.want=d.want||0;DK.coach=d.coach||null;rkSync(d.next);rkBadge();nextStone();},2000);
   }catch(e){if(G!==g0||g0.quit)return;if(e.status===409||e.status===401||e.status===403){dkLeave(e.message);return;}say((e.message||'Connection problem.')+' Tap the ice to try again.');RK.retry=true;}
 }
 function dkResult(r){
   phase='over';drawBoard();const D=DRILL[DK.key],n=r.stars;LAD=r.ladder||LAD;
-  $('endT').textContent=n===3?'Mastered!':n>0?`${n} of 3`:'Not this time';
+  $('endT').textContent=n===3?(D.final?'Level passed!':'Mastered!'):n>0?`${n} of 3`:'Not this time';
   let t=`${D.name}: ${stars(n)}.`;
   if(r.xp)t+=` +${r.xp} XP.`;else if(r.best>n)t+=` Your best is still ${r.best} of 3.`;
-  if(r.best<3)t+=' Get all 3 stars to master it.';
+  if(r.best<3)t+=' Get all 3 stars in one go to master it.';
   if(r.tier_up&&r.ladder)t+=` You've moved up to ${r.ladder.tier_name}!`;
   $('endP').textContent=t;$('next').textContent='Back to challenges';$('hp').hidden=true;$('endov').hidden=false;showUI();
   if(n===3){sndPlay('crowd_cheer',0.8);celebrate(POW.cel==='hcel_none'?'hcel_confetti':POW.cel);}
@@ -1950,7 +2041,7 @@ function boot(d){
   drawBoard();
 }
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else if(window.claude?.hot)boot(window.claude.hot.data??{});else{let d={};try{d=JSON.parse(localStorage.getItem('hammer-game')||'{}');}catch(e){}boot(d);}
-window.__hammer={get ICE(){return ICE},get plan(){return plan},get curlerY(){return curler&&curler.y},paceOf,get live(){return live||lastLive},get G(){return G},get phase(){return phase},deliver,aiShot,score,boot,get g3(){return g3},solve,launch,step,relShot,PACE,set ICEx(v){ICE=v},SND,saveGame,get POW(){return POW},celebrate,get RK(){return RK},rkNext,get G2(){return G}};
+window.__hammer={get DK(){return DK},toWorld,get ICE(){return ICE},get plan(){return plan},get curlerY(){return curler&&curler.y},paceOf,get live(){return live||lastLive},get G(){return G},get phase(){return phase},deliver,aiShot,score,boot,get g3(){return g3},solve,launch,step,relShot,PACE,set ICEx(v){ICE=v},SND,saveGame,get POW(){return POW},celebrate,get RK(){return RK},rkNext,get G2(){return G}};
 }
 </script>
 </body>
