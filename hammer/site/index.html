@@ -100,7 +100,9 @@ a.go.btn{display:block;text-align:center;text-decoration:none;color:#fff;padding
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .rk{white-space:nowrap;font-size:10px;color:#B9CCE0}#board td.rk{padding:2px 4px}.rk i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 1px;background:var(--c);vertical-align:1px}.rk i.u{background:none;box-shadow:inset 0 0 0 1px var(--c);opacity:.45}.rk small{margin-left:3px;font-size:11px;font-weight:700;color:#fff}
 .hm{font-size:10px;background:var(--yel);color:var(--navy);border-radius:4px;padding:1px 4px;margin-left:4px;font-weight:700}
-#stage{position:relative;flex:1;min-height:200px}
+#stage{position:relative;flex:1;min-height:200px;touch-action:none}
+/* a long press on the game must never start text selection, the copy bubble or the magnifier; typing boxes still work as usual */
+body,#stage,#stage *,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #gl{position:absolute;inset:0}
 #sg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(11,37,69,.82);border-radius:12px;padding:10px 12px;font-weight:600;text-align:center;pointer-events:none}
@@ -397,6 +399,9 @@ let cam={top:BACK+0.7};
 let curler=null;       // {x,y,team,vy,hasStone,pose,back,slide}
 let show3d=0,auto=null,g3=false,char='canadian_bowler',lastCurler=null,lastLive=null,sweepVis=false;
 const stage=$('stage'),gl=$('gl');
+// holding a thumb on the ice (to hold the line, to sweep) is a game move, not a text selection
+['selectstart','contextmenu','dragstart'].forEach(x=>document.addEventListener(x,e=>{const t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable]'))return;e.preventDefault();}));
+stage.addEventListener('touchstart',e=>{if(e.target&&e.target.tagName==='CANVAS'&&e.cancelable)e.preventDefault();},{passive:false});
 let live=null;         // index of the thrown stone while it runs
 let sweeping=false;
 let snap=null,shooterTeam=0,pending=null,wide=false;
