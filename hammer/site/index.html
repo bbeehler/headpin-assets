@@ -190,7 +190,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div class="sum"><span id="stSum">4 ends · Club skip · You time the release</span><button id="stEdit" class="sm">Change</button></div>
 <div id="stOpts" hidden>
 <div><span class="lbl">Your country</span><button id="optCtry" type="button"></button></div>
-<div><span class="lbl">Ends</span><div class="seg" id="optEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div></div>
+<div hidden><span class="lbl">Ends</span><div class="seg" id="optEnds"><button data-v="4" class="on">4 ends</button></div></div>
 <div><span class="lbl">Computer skip</span><div class="seg" id="optLvl"><button data-v="0">Easy</button><button data-v="1" class="on">Club</button><button data-v="2">Expert</button></div></div>
 <div><span class="lbl">Your curler</span><div id="optChar"><button data-v="canadian_bowler" class="on">Canadian bowler</button><button data-v="canadian_girl">Canadian girl</button></div></div>
 <div><span class="lbl">Release</span><div class="seg" id="optMode"><button data-v="swing" class="on">You time it</button><button data-v="simple">Automatic</button></div></div>
@@ -260,7 +260,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div class="card">
 <h2 id="payT">Keep playing?</h2>
 <p id="payP"></p>
-<ul class="perks"><li>Real games against the computer skip</li><li>4-end and 8-end games</li><li>XP and the Hammer leaderboard</li><li>Ranked play and prizes, coming soon</li></ul>
+<ul class="perks"><li>Real games against the computer skip</li><li>Quick 4-end games, with an extra end if it's tied</li><li>XP and the Hammer leaderboard</li><li>Ranked play and prizes, coming soon</li></ul>
 <p id="payNote" class="lbl"></p>
 <a class="go btn" id="payGo" href="#">Join Hammer</a>
 <p id="payNext" class="lbl"></p>
@@ -282,7 +282,7 @@ button:focus-visible,#pad:focus-visible{outline:3px solid var(--yel);outline-off
 <div class="ov" id="h2hSend" hidden>
 <div class="card">
 <h2 id="hsT">Challenge</h2>
-<div id="hsEndsRow"><span class="lbl">Length</span><div class="seg" id="hsEnds"><button data-v="4" class="on">4 ends</button><button data-v="8">8 ends</button></div></div>
+<div id="hsEndsRow" hidden><span class="lbl">Length</span><div class="seg" id="hsEnds"><button data-v="4" class="on">4 ends</button></div></div>
 <span class="lbl">Bet (the winner takes both)</span>
 <div class="seg" id="hsBets"><button data-b="0" class="on">No bet</button><button data-b="100">100</button><button data-b="500">500</button><button data-b="1000">1,000</button><button data-b="5000">5,000</button></div>
 <input id="hsCustom" class="inp" inputmode="numeric" placeholder="Or type a bet (25 or more)">
@@ -1099,12 +1099,9 @@ async function accLoad(){
 }
 function dayName(t){try{return new Date(t).toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});}catch(e){return 'Monday';}}
 function accShow(){
-  const eight=$('optEnds').querySelector('[data-v="8"]');
-  if(!ACC){eight.classList.remove('lock');eight.textContent='8 ends';return;}
+  if(!ACC)return;
   const mem=ACC.member;
   if(RESUME){const x=RESUME;RESUME=null;if(mem&&!ACC.closed)boot({...x,resumeOk:true});else{try{localStorage.removeItem('hammer-game');}catch(e){}}}
-  eight.classList.toggle('lock',!mem);eight.textContent=mem?'8 ends':'8 ends 🔒';
-  if(!mem&&eight.classList.contains('on')){eight.classList.remove('on');$('optEnds').querySelector('[data-v="4"]').classList.add('on');}
   let line=$('accLine');if(!line){line=document.createElement('div');line.id='accLine';$('acctTxt').after(line);}
   line.innerHTML=(ACC.notice?`<div class="notice">${esc(ACC.notice)}</div>`:'')+(ACC.closed?'<span class="used">Hammer is closed for a short break.</span> Try again soon.':mem?'<span class="free">Hammer member.</span> Play as much as you like.'
     :`<span class="free">Free practice, any time.</span> 4 ends on your own to get the feel. <a href="#" id="accJoin" style="color:#F2C230">Join Hammer</a> to play real games.`);
@@ -1155,7 +1152,7 @@ async function paidReturn(){
   $('payT').textContent='Thanks!';$('payP').textContent='Setting up your Hammer membership...';$('payNote').textContent='';$('payNext').textContent='';
   $('payov').querySelector('.perks').hidden=true;$('payGo').hidden=true;$('payX').textContent='Close';$('payov').hidden=false;
   for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,3000));await accLoad();if(ACC&&ACC.member)break;}
-  if(ACC&&ACC.member){$('payT').textContent='You\'re a Hammer member!';$('payP').textContent='Play every end, every day. Pick 8 ends for a full game.';$('payX').textContent='Let\'s play';if(G&&G.practice)PJ_AFTER=true;}
+  if(ACC&&ACC.member){$('payT').textContent='You\'re a Hammer member!';$('payP').textContent='Play real 4-end games, every day.';$('payX').textContent='Let\'s play';if(G&&G.practice)PJ_AFTER=true;}
   else{$('payP').textContent='Your payment is still going through. Check back in a minute. If you were charged and it doesn\'t show up, contact Headpin and we\'ll fix it.';}
 }
 paidReturn();
@@ -1531,9 +1528,9 @@ function hhSearch(q){
 // pick the length and the bet, then send (or, for a counter-offer, just the bet)
 function hhCompose(p,mode,x){
   if(mode==='send'&&!(ACC&&ACC.member)){$('h2hov').hidden=true;showPay('h2h');return;}
-  HH.send={p,mode,x,ends:x?x.ends:4,bet:mode==='counter'?(x.stake?0:100):0};
+  HH.send={p,mode,x,ends:4,bet:mode==='counter'?(x.stake?0:100):0};
   $('hsT').textContent=mode==='counter'?`Offer ${p.name} a different bet`:`Challenge ${p.name}`;
-  $('hsEndsRow').hidden=mode==='counter';
+  $('hsEndsRow').hidden=true;
   document.querySelectorAll('#hsEnds button').forEach(b=>b.classList.toggle('on',+b.dataset.v===HH.send.ends));
   hhBets();$('hsCustom').value='';$('hsMsg').textContent='';$('hsGo').disabled=false;
   $('hsGo').textContent=mode==='counter'?'Send offer':'Send challenge';
