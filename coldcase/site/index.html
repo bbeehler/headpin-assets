@@ -72,7 +72,7 @@ function home(msg){
   <div class="row"><input id="cd" maxlength="4" placeholder="Game code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button id="joinB">Join</button></div>
   <button id="soloB">Play alone as the detective</button>
   <p class="msg" id="hm">${esc(msg||'')}</p></div>
-  <p style="margin-top:18px"><small>3 to 12 players. Everyone uses their own phone, in the same room. The story and the people in it are made up.</small></p>`;
+  <p style="margin-top:18px"><small>3 to 12 players. Everyone uses their own phone, in the same room. The story and the people in it are made up.</small></p><p><small id="ver">${BUILD?'Version '+BUILD.slice(0,7):''}</small></p>`;
   const nm=()=>{const v=$('nm').value.trim();store.set('cc.name',v);return v;};
   $('hostB').onclick=async()=>{try{$('hm').textContent='Opening the file...';ROOM=await rpc('cc_create',{p_name:nm()});store.set('cc.room',ROOM);enter();}catch(e){$('hm').textContent=e.message;}};
   $('joinB').onclick=async()=>{try{$('hm').textContent='Joining...';ROOM=await rpc('cc_join',{p_code:$('cd').value,p_name:nm()});store.set('cc.room',ROOM);enter();}catch(e){$('hm').textContent=e.message;}};
@@ -255,7 +255,13 @@ async function soloCheck(){
   const w=$('aw').value,x=$('ax').value,m=$('am').value;if(!w||!x||!m){$('gm').textContent='Pick all three first.';return;}
   try{SOLO.res=await rpc('cc_solo_check',{p_case:'marina',p_who:w,p_weapon:x,p_motive:m});SOLO.note='';soloRender();window.scrollTo(0,0);}catch(e){$('gm').textContent=e.message;}
 }
-if(ROOM&&ROOM.code&&ROOM.token)enter();else home();
+// ---------- always the newest version ----------
+// The page asks which build is live when it opens, every minute, and whenever you come back to the tab. If a newer one is out it reloads itself.
+// Nothing is lost: a mystery night is kept on the server and a solo case is saved on the phone.
+let BUILD=null;
+async function verCheck(){try{const r=await fetch('/version',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(!d||!d.build)return;if(BUILD&&d.build!==BUILD){location.reload();return;}BUILD=d.build;const v=$('ver');if(v)v.textContent='Version '+BUILD.slice(0,7);}catch(e){}}
+setInterval(verCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck();});window.addEventListener('pageshow',e=>{if(e.persisted)verCheck();});
+if(ROOM&&ROOM.code&&ROOM.token)enter();else home();verCheck();
 window.__cc={get S(){return S},flashRun,render,set S(v){S=v}};
 </script>
 </body>
