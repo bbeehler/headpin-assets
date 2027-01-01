@@ -42,6 +42,18 @@ ul{margin:0 0 6px;padding-left:20px}li{margin-bottom:4px}
 .claim{background:var(--pink);border:1px solid #5a2a25;border-radius:12px;padding:10px 12px;margin:0 0 8px;position:relative}.claim p{margin:0 0 8px;font-family:'Courier New',monospace}.claim button{min-height:40px;background:var(--red);border-color:var(--red);font-weight:800}
 .claim.done{border-color:#3fbf6a;background:#13241a}.claim.done s{display:block;color:var(--mute);font-family:'Courier New',monospace;margin-bottom:6px}.claim.done p{margin:0}.claim.done i{position:absolute;right:10px;top:8px;font:800 10px/1 monospace;font-style:normal;letter-spacing:.1em;color:#3fbf6a;border:1.5px solid #3fbf6a;padding:3px 5px;border-radius:3px;transform:rotate(4deg);text-transform:uppercase}
 button.ev{text-align:left;margin:0 0 8px;background:var(--paper);color:#2a221a;border:0;border-radius:6px;font-family:'Courier New',monospace}button.ev b{display:block;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}button.ev small{color:#4a3f33;display:block}
+.card{display:flex;gap:12px;align-items:flex-start;padding:12px}.card .pic{font-size:44px;line-height:1;flex-shrink:0;width:56px;text-align:center}.card .tx{flex:1;min-width:0}.card .hl{font:800 16px/1.3 system-ui,sans-serif;margin:14px 0 0;padding-right:4px}
+.card details{margin-top:6px}.card summary{font:700 12px/1 system-ui,sans-serif;color:#8a2a22;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;list-style:none}.card summary::-webkit-details-marker{display:none}.card details p{margin:6px 0 0}
+.facts{display:flex;flex-direction:column;gap:8px;margin:0 0 6px}.facts div{font:700 18px/1.3 Georgia,serif}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;min-height:0;position:relative}.who .face{font-size:54px;line-height:1.1;display:block}.who b{display:block;font-size:15px;line-height:1.2}.who small{display:block;font-size:12px;line-height:1.2}
+.who .n{position:absolute;right:8px;top:8px;background:var(--red);color:#fff;font:800 12px/20px system-ui;min-width:20px;height:20px;border-radius:10px;padding:0 5px}.who.ok{border-color:#3fbf6a}
+.big{text-align:center;margin:4px 0 12px}.big .face{font-size:84px;line-height:1.05;display:block}.big b{font:800 22px/1.2 Georgia,serif;display:block}
+.bub{overflow:hidden;position:relative;background:var(--pink);border:1px solid #5a2a25;border-radius:16px 16px 16px 4px;padding:12px;margin:0 0 10px}.bub p{margin:0 0 10px;font:700 17px/1.35 Georgia,serif}.bub button{min-height:44px;background:var(--red);border-color:var(--red);font-weight:800}
+.bub.done{border-color:#3fbf6a;background:#13241a}.bub.done s{display:block;color:var(--mute);margin-bottom:6px}.bub.done p{margin:0}.bub.done i{float:right;font:800 10px/1 monospace;font-style:normal;letter-spacing:.1em;color:#3fbf6a;border:1.5px solid #3fbf6a;padding:3px 5px;border-radius:3px;transform:rotate(4deg);text-transform:uppercase;margin-left:8px}
+.ask{text-align:left;margin:0 0 8px;font-weight:700}.ans{background:var(--panel);border-left:4px solid var(--gold);border-radius:4px 14px 14px 4px;padding:10px 12px;margin:-2px 0 10px;font:16px/1.4 Georgia,serif}
+button.ev{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;padding:10px 6px;margin:0;min-height:0}button.ev .pic{font-size:40px;line-height:1.1}button.ev small{font:700 12.5px/1.25 system-ui,sans-serif;color:#2a221a}
+.bar{display:flex;gap:3px;margin:6px 0 2px}.bar i{flex:1;height:10px;border-radius:3px;background:var(--gold)}.bar i.off{background:#3a312b}.clock.low .bar i{background:var(--red)}.clock.low .bar i.off{background:#3a312b}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -127,15 +139,16 @@ function hostBar(){
   <button style="margin-top:8px" data-a="next">${r.round<r.rounds?'Open folder '+(r.round+1):'Time to accuse'}</button></div>`;
 }
 const KIND={report:'Report',lab:'Lab',log:'Log',paper:'Paper',photo:'Photo',statement:'Statement',video:'Video'};
+function cardHTML(k){return`<div class="card"><i>${esc(KIND[k.kind]||'File')}</i><div class="pic">${esc(k.e||'📄')}</div><div class="tx"><p class="hl">${esc(k.s||k.t)}</p><details><summary>Read it</summary><b style="margin-top:8px">${esc(k.t)}</b><p>${esc(k.b)}</p></details></div></div>`;}
 function fileView(c,round){
-  let h=`<div class="box"><p style="margin:0">${esc(c.intro)}</p></div>`;
-  c.rounds.slice(0,round).forEach(rd=>{h+=`<h3>${esc(rd.t)}</h3>`+rd.cards.map(k=>`<div class="card"><i>${esc(KIND[k.kind]||'File')}</i><b>${esc(k.t)}</b>${esc(k.b)}</div>`).join('');});
-  if(round<c.rounds.length)h+=`<p><small>${c.rounds.length-round} more folder${c.rounds.length-round===1?'':'s'} still sealed.</small></p>`;
+  let h=`<div class="box">${(c.short||[]).length?`<div class="facts">${c.short.map(x=>`<div>${esc(x)}</div>`).join('')}</div><details><summary style="color:var(--gold);font-weight:700;margin-top:8px">Read the full story</summary><p style="margin:8px 0 0">${esc(c.intro)}</p></details>`:`<p style="margin:0">${esc(c.intro)}</p>`}</div>`;
+  c.rounds.slice(0,round).forEach(rd=>{h+=`<h3>${esc(rd.t)}</h3>`+rd.cards.map(cardHTML).join('');});
+  if(round<c.rounds.length)h+=`<p><small>🔒 ${c.rounds.length-round} more folder${c.rounds.length-round===1?'':'s'} still sealed.</small></p>`;
   return h;
 }
 function meView(){
   const m=S.me,c=charOf(m.ch),sh=m.sheet||{},li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  if(!SHOWN)return`<div class="box"><h2>You play ${esc(c.n)}</h2><p>${esc(c.role)}. ${esc(c.blurb)}</p><p><small>Your secret sheet is for your eyes only. Make sure nobody can see your screen.</small></p><button class="go" data-a="show">Show my secret sheet</button></div>`;
+  if(!SHOWN)return`<div class="box"><div class="big"><span class="face">${esc(c.e||'')}</span></div><h2>You play ${esc(c.n)}</h2><p>${esc(c.role)}. ${esc(c.blurb)}</p><p><small>Your secret sheet is for your eyes only. Make sure nobody can see your screen.</small></p><button class="go" data-a="show">Show my secret sheet</button></div>`;
   return`<div class="${m.killer?'secret':'box'}"><h2>${esc(c.n)}</h2><p>${esc(sh.who)}</p>
   ${m.killer?`<h3 style="color:#ff8f86">Your orders</h3><ul>${li(sh.killer)}</ul>`:'<p><small>You are not the killer. Answer honestly, but you may keep your secrets until someone asks the right question or shows you the proof.</small></p>'}
   <h3>What you say</h3><ul>${li(sh.say)}</ul>${(sh.hide||[]).length?`<h3>What you are hiding</h3><ul>${li(sh.hide)}</ul>`:''}<h3>What you know</h3><ul>${li(sh.know)}</ul>
@@ -143,8 +156,8 @@ function meView(){
 }
 function peopleView(){
   const inplay=new Set(S.players.map(p=>p.ch));
-  return`<h3>At the table</h3><div class="box">${S.players.map(p=>{const c=charOf(p.ch);return`<div class="pl"><div class="dot t${p.team||1}">${p.team||''}</div><span><b>${esc(c.n)}</b><small>${esc(c.role)} · played by ${esc(p.name)}${p.me?' (you)':''}</small></span></div>`;}).join('')}</div>
-  <h3>In the file only</h3><div class="box">${S.case.suspects.filter(c=>!inplay.has(c.k)).map(c=>`<div class="pl"><span><b>${esc(c.n)}</b><small>${esc(c.role)}. ${esc(c.blurb)}</small></span></div>`).join('')||'<small>Everyone in the file is at the table.</small>'}</div>`;
+  return`<h3>At the table</h3><div class="box">${S.players.map(p=>{const c=charOf(p.ch);return`<div class="pl"><div class="dot t${p.team||1}">${p.team||''}</div><div style="font-size:34px;line-height:1">${esc(c.e||'')}</div><span><b>${esc(c.n)}</b><small>${esc(c.role)} · played by ${esc(p.name)}${p.me?' (you)':''}</small></span></div>`;}).join('')}</div>
+  <h3>In the file only</h3><div class="box">${S.case.suspects.filter(c=>!inplay.has(c.k)).map(c=>`<div class="pl"><div style="font-size:34px;line-height:1">${esc(c.e||'')}</div><span><b>${esc(c.n)}</b><small>${esc(c.role)}. ${esc(c.blurb)}</small></span></div>`).join('')||'<small>Everyone in the file is at the table.</small>'}</div>`;
 }
 const opts=(a,sel,ph)=>`<option value="">${ph}</option>`+a.map(x=>`<option value="${esc(x.k)}" ${sel===x.k?'selected':''}>${esc(x.n)}</option>`).join('');
 function accuseForm(c,v,btn){v=v||{};return`<div class="stack"><select id="aw">${opts(c.suspects,v.who,'Who did it?')}</select><select id="ax">${opts(c.weapons,v.weapon,'With what?')}</select><select id="am">${opts(c.motives,v.motive,'Why?')}</select><button class="go" data-a="${btn}">Lock in our answer</button></div>`;}
@@ -202,12 +215,12 @@ function soloRender(){
   $('tabs').innerHTML=[['file','Case file'],['talk','Interviews'],['book','Notebook'+(nf?' ('+nf+')':'')],['end',o.res?'The truth':'Accuse']].map(t=>`<button data-t="${t[0]}" class="${o.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){o.tab=b.dataset.t;o.pick=null;o.note='';soloRender();window.scrollTo(0,0);}};
   let h=`<div class="tag">${esc(c.file)}</div><h1>${esc(c.title)}</h1><p><small>${esc(c.place)} · You are the detective</small></p>`;
-  if(!o.res)h+=`<div class="clock ${o.hours<=2?'low':''}"><b>${hrs(o.hours)} left</b><small>A question costs half an hour. A new folder or a challenge costs an hour. A wrong challenge costs two.</small></div>`;
+  if(!o.res)h+=`<div class="clock ${o.hours<=2?'low':''}"><b>⏱ ${hrs(o.hours)} left</b><div class="bar">${Array.from({length:HOURS},(_,i)=>`<i class="${i<Math.ceil(o.hours)?'':'off'}"></i>`).join('')}</div></div>`;
   if(o.note)h+=`<p class="msg" style="margin:0 0 10px">${esc(o.note)}</p>`;
   if(o.pick)h+=pickView();
-  else if(o.tab==='file')h+=fileView(c,o.round)+(o.round<c.rounds.length?`<button class="go" id="sN">Open folder ${o.round+1} (1 hour)</button>`:'<p><small>That is the whole file. The rest you have to get out of people.</small></p>');
+  else if(o.tab==='file')h+=fileView(c,o.round)+(o.round<c.rounds.length?`<button class="go" id="sN">📁 Open folder ${o.round+1} · 1 hour</button>`:'<p><small>That is the whole file. The rest you have to get out of people.</small></p>');
   else if(o.tab==='talk')h+=talkView();
-  else if(o.tab==='book')h+=`<h3>What you have learned</h3>`+(nf?Object.values(o.facts).map(t=>`<div class="card"><i>Fact</i>${esc(t)}</div>`).join(''):'<p><small>Nothing yet. Ask questions and catch people lying. What you learn is kept here, and you can use it to challenge someone else.</small></p>')+`<h3>Lies caught: ${Object.keys(o.cracked).length}</h3>`;
+  else if(o.tab==='book')h+=`<h3>What you have learned</h3>`+(nf?Object.values(o.facts).map(t=>`<div class="card"><div class="pic">📝</div><div class="tx"><p class="hl" style="margin-top:4px">${esc(t)}</p></div></div>`).join(''):'<p><small>Nothing yet. Ask questions and catch people lying. What you learn is kept here, and you can use it to challenge someone else.</small></p>')+`<h3>Lies caught: ${Object.keys(o.cracked).length}</h3>`;
   else if(o.tab==='end'){
     if(!o.res)h+=`<div class="box"><h2>Make your accusation</h2><p><small>You get one. You can accuse at any time, but the more you have proven, the higher your rank.</small></p>${accuseForm(c,null,'solo')}</div>`;
     else{const R=o.res,sol=R.solution,nm=(c.suspects.find(s=>s.k===sol.who)||{}).n,tick=b=>b?'Right':'Wrong',lies=Object.keys(o.cracked).length,bonus=Math.floor(o.hours/2),pts=R.score+lies+bonus,
@@ -218,29 +231,30 @@ function soloRender(){
   app.innerHTML=h;wire();
   const n=$('sN');if(n)n.onclick=()=>{if(spend(COST.folder)){o.round++;o.note='';soloRender();}};$('sH').onclick=()=>home();
   const ag=$('sA');if(ag)ag.onclick=()=>{store.set('cc.solo',null);SOLO=null;soloStartFresh();};
-  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q;if(o.asked[k])return;if(!spend(COST.ask))return;o.asked[k]=1;const [sk,i]=k.split('.'),q=c.suspects.find(s=>s.k===sk).qa[+i];if(q.fact){o.facts[q.fact.id]=q.fact.t;o.note='Added to your notebook.';}else o.note='';soloRender();});
+  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q;if(o.asked[k])return;if(!spend(COST.ask))return;o.asked[k]=1;const [sk,i]=k.split('.'),q=c.suspects.find(s=>s.k===sk).qa[+i];if(q.fact){o.facts[q.fact.id]=q.fact.t;o.note='📝 Added to your notebook.';}else o.note='';soloRender();});
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const [sk,id]=b.dataset.c.split('.');o.pick={sk,id};o.note='';soloRender();window.scrollTo(0,0);});
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>press(b.dataset.e,b));
+  app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{o.who=b.dataset.w||null;o.note='';soloRender();window.scrollTo(0,0);});
   const px=$('pX');if(px)px.onclick=()=>{o.pick=null;soloRender();};
 }
 async function soloStartFresh(){try{const c=await rpc('cc_solo',{p_case:'marina'});SOLO={c,round:1,asked:{},facts:{},cracked:{},quiet:{},hours:HOURS,res:null,tab:'file',pick:null,note:''};soloRender();window.scrollTo(0,0);}catch(e){home(e.message);}}
 function talkView(){
-  const o=SOLO,c=o.c;
-  return c.suspects.map(s=>{
-    const qs=s.qa.map((q,i)=>q.r>o.round?'':`<div class="q"><button data-q="${s.k}.${i}">${esc(q.q)}${o.asked[s.k+'.'+i]?'':' <small>(30 min)</small>'}</button>${o.asked[s.k+'.'+i]?`<p>"${esc(q.a)}"</p>`:''}</div>`).join('');
-    const cl=(s.claims||[]).filter(k=>k.r<=o.round&&(!k.need||known(k.need))).map(k=>o.cracked[k.id]
-      ?`<div class="claim done"><i>Cracked</i><s>"${esc(k.say)}"</s><p>"${esc(o.cracked[k.id])}"</p></div>`
-      :`<div class="claim"><p>"${esc(k.say)}"</p><button data-c="${s.k}.${k.id}">Challenge this</button></div>`).join('');
-    return`<h3>${esc(s.n)}</h3><p><small>${esc(s.role)}. ${esc(s.blurb)}</small></p>${cl?'<p style="margin:6px 0 4px"><small>Their story</small></p>'+cl:''}${qs}`;}).join('')+(o.round<c.rounds.length?'<p><small>New folders open new questions and new claims.</small></p>':'');
+  const o=SOLO,c=o.c,open=s=>(s.claims||[]).filter(k=>k.r<=o.round&&(!k.need||known(k.need)));
+  if(!o.who)return`<p><small>Tap a face to talk to them. A red number means they have said something you can challenge.</small></p><div class="grid">${c.suspects.map(s=>{const left=open(s).filter(k=>!o.cracked[k.id]).length,done=open(s).length&&!left;return`<button class="who ${done?'ok':''}" data-w="${s.k}">${left?`<span class="n">${left}</span>`:''}<span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></button>`;}).join('')}</div>${o.round<c.rounds.length?'<p style="margin-top:10px"><small>New folders bring new questions.</small></p>':''}`;
+  const s=c.suspects.find(x=>x.k===o.who);
+  const cl=open(s).map(k=>o.cracked[k.id]
+    ?`<div class="bub done"><i>Cracked</i><s>"${esc(k.say)}"</s><p>"${esc(o.cracked[k.id])}"</p></div>`
+    :`<div class="bub"><p>"${esc(k.say)}"</p><button data-c="${s.k}.${k.id}">🔍 Prove that's a lie</button></div>`).join('');
+  const qs=s.qa.map((q,i)=>q.r>o.round?'':`<button class="ask" data-q="${s.k}.${i}">${o.asked[s.k+'.'+i]?'✓':'❓'} ${esc(q.q)}</button>${o.asked[s.k+'.'+i]?`<div class="ans">"${esc(q.a)}"</div>`:''}`).join('');
+  return`<button data-w="" style="width:auto;min-height:40px;margin-bottom:6px">‹ Everyone</button><div class="big"><span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></div>${cl?'<h3>What they say</h3>'+cl:''}${qs?'<h3>Ask</h3>'+qs:''}`;
 }
 // choosing the evidence to put in front of someone
 function pickView(){
   const o=SOLO,c=o.c,s=c.suspects.find(x=>x.k===o.pick.sk),k=s.claims.find(x=>x.id===o.pick.id);
   const cards=[];c.rounds.slice(0,o.round).forEach(r=>r.cards.forEach(x=>cards.push(x)));
-  return`<div class="box"><p style="margin:0"><small>${esc(s.n)} says:</small></p><h2 style="margin-top:4px">"${esc(k.say)}"</h2><p><small>Pick the one thing that proves this is not true. The right one costs an hour. The wrong one costs two.</small></p></div>
-  <h3>From the file</h3>${cards.map(x=>`<button class="ev" data-e="${esc(x.id)}"><b>${esc(x.t)}</b><small>${esc(x.b)}</small></button>`).join('')}
-  <h3>From your notebook</h3>${Object.keys(o.facts).map(id=>`<button class="ev" data-e="${esc(id)}"><small style="color:#2a221a">${esc(o.facts[id])}</small></button>`).join('')||'<p><small>Nothing in your notebook yet.</small></p>'}
-  <button id="pX" style="margin-top:6px">Never mind</button>`;
+  return`<div class="bub"><div style="font-size:40px;line-height:1;float:left;margin-right:10px">${esc(s.e||'')}</div><p style="margin:0">"${esc(k.say)}"</p></div><p><b>Tap the one thing that proves it's a lie.</b> <small>Right: 1 hour. Wrong: 2 hours.</small></p>
+  <div class="grid">${cards.map(x=>`<button class="ev" data-e="${esc(x.id)}"><span class="pic">${esc(x.e||'📄')}</span><small>${esc(x.s||x.t)}</small></button>`).join('')}${Object.keys(o.facts).map(id=>`<button class="ev" data-e="${esc(id)}"><span class="pic">📝</span><small>${esc(o.facts[id])}</small></button>`).join('')}</div>
+  <button id="pX" style="margin-top:10px">Never mind</button>`;
 }
 async function press(ev,btn){
   const o=SOLO,pk=o.pick;if(!pk||o.busy)return;if(o.hours<COST.press){spend(COST.press);return;}
