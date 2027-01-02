@@ -222,14 +222,14 @@ function flashRun(sp){
 // ---------- alone: you are the detective ----------
 // You have a set number of hours. Questions, folders and challenges all cost time. People in the file say things that aren't true:
 // challenge a claim with the right piece of evidence and they crack and give you something new. The server decides if the evidence fits.
-const HOURS=10,COST={ask:0.5,folder:1,press:1,miss:1};
+const HOURS=48,COST={ask:2,folder:4,press:4,miss:4};
 async function soloStart(){
   $('hm').textContent='Opening the file...';
   try{const c=await rpc('cc_solo',{p_case:'marina'}),sv=store.get('cc.solo');
-    SOLO=Object.assign({round:1,asked:{},facts:{},cracked:{},quiet:{},hours:HOURS,res:null,tab:'town',pick:null,note:''},sv&&!sv.res?sv:{},{c,pick:null});soloFix();soloRender();}catch(e){$('hm').textContent=e.message;}
+    SOLO=Object.assign({round:1,asked:{},facts:{},cracked:{},quiet:{},hours:HOURS,res:null,tab:'town',pick:null,note:''},sv&&!sv.res?sv:{h48:1},{c,pick:null});soloFix();soloRender();}catch(e){$('hm').textContent=e.message;}
 }
 /* a case saved before the town existed keeps what it had: its open folders count as found and everyone counts as met */
-function soloFix(){const o=SOLO;if(o.found&&o.met&&o.seen)return;const old=o.round>1||Object.keys(o.asked||{}).length>0;o.found={};o.met={};o.seen=o.seen||{};if(old){o.c.rounds.slice(0,o.round).forEach(r=>r.cards.forEach(k=>o.found[k.id]=1));o.c.suspects.forEach(s=>o.met[s.k]=1);}o.tab='town';}
+function soloFix(){const o=SOLO;if(!o.h48){o.h48=1;if(!o.res)o.hours=HOURS;}if(o.found&&o.met&&o.seen)return;const old=o.round>1||Object.keys(o.asked||{}).length>0;o.found={};o.met={};o.seen=o.seen||{};if(old){o.c.rounds.slice(0,o.round).forEach(r=>r.cards.forEach(k=>o.found[k.id]=1));o.c.suspects.forEach(s=>o.met[s.k]=1);}o.tab='town';}
 const soloSave=()=>{const o=Object.assign({},SOLO);delete o.c;store.set('cc.solo',o);};
 const hrs=h=>(h%1?h.toFixed(1):h)+(h===1?' hour':' hours');
 function spend(h){if(SOLO.hours<h){SOLO.note='You are out of time. Make your accusation.';SOLO.tab='end';soloRender();return false;}SOLO.hours=Math.round((SOLO.hours-h)*10)/10;return true;}
@@ -240,7 +240,7 @@ function soloRender(){
   $('tabs').innerHTML=[['town','🚶 Town'],['file','Clues'],['talk','People'],['book','Notes'+(nf?' ('+nf+')':'')],['end',o.res?'The truth':'Accuse']].map(t=>`<button data-t="${t[0]}" class="${o.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){o.tab=b.dataset.t;o.pick=null;o.note='';soloRender();window.scrollTo(0,0);}};
   let h=`<div class="tag">${esc(c.file)}</div><h1>${esc(c.title)}</h1><p><small>${esc(c.place)} · You are the detective</small></p>`;
-  if(!o.res)h+=`<div class="clock ${o.hours<=2?'low':''}"><b>⏱ ${hrs(o.hours)} left</b><div class="bar">${Array.from({length:HOURS},(_,i)=>`<i class="${i<Math.ceil(o.hours)?'':'off'}"></i>`).join('')}</div></div>`;
+  if(!o.res)h+=`<div class="clock ${o.hours<=8?'low':''}"><b>⏱ ${hrs(o.hours)} left</b><div class="bar">${Array.from({length:12},(_,i)=>`<i class="${i<Math.ceil(o.hours/4)?'':'off'}"></i>`).join('')}</div></div>`;
   if(o.note)h+=`<p class="msg" style="margin:0 0 10px">${esc(o.note)}</p>`;
   if(o.pick)h+=pickView();
   else if(o.tab==='file'){const fc=[];c.rounds.forEach(r=>r.cards.forEach(x=>{if(o.found[x.id])fc.push(x);}));h+=`<div class="box"><div class="facts">${(c.short||[]).map(x=>`<div>${esc(x)}</div>`).join('')}</div></div><h3>Clues you have found: ${fc.length}</h3>`+(fc.length?fc.map(cardHTML).join(''):'<p><small>None yet. Walk around town and look for the gold ❓ signs.</small></p>');}
@@ -248,7 +248,7 @@ function soloRender(){
   else if(o.tab==='book')h+=`<h3>What you have learned</h3>`+(nf?Object.values(o.facts).map(t=>`<div class="card"><div class="pic">📝</div><div class="tx"><p class="hl" style="margin-top:4px">${esc(t)}</p></div></div>`).join(''):'<p><small>Nothing yet. Ask questions and catch people lying. What you learn is kept here, and you can use it to challenge someone else.</small></p>')+`<h3>Lies caught: ${Object.keys(o.cracked).length}</h3>`;
   else if(o.tab==='end'){
     if(!o.res)h+=`<div class="box"><h2>Make your accusation</h2><p><small>You get one. You can accuse at any time, but the more you have proven, the higher your rank.</small></p>${accuseForm(c,null,'solo')}</div>`;
-    else{const R=o.res,sol=R.solution,nm=(c.suspects.find(s=>s.k===sol.who)||{}).n,tick=b=>b?'Right':'Wrong',lies=Object.keys(o.cracked).length,bonus=Math.floor(o.hours/2),pts=R.score+lies+bonus,
+    else{const R=o.res,sol=R.solution,nm=(c.suspects.find(s=>s.k===sol.who)||{}).n,tick=b=>b?'Right':'Wrong',lies=Object.keys(o.cracked).length,bonus=Math.floor(o.hours/10),pts=R.score+lies+bonus,
       rank=!R.who?(pts>=4?'Constable':'Rookie'):pts>=11?'Chief of Detectives':pts>=9?'Inspector':pts>=7?'Detective':'Constable';
       h+=`<div class="secret"><h2>${R.who?'You got your killer':'The killer walks'}</h2><p style="font-size:22px;margin:6px 0"><b>Rank: ${rank}</b></p><p>${pts} points: ${R.score} for the accusation (who: ${tick(R.who)}, weapon: ${tick(R.weapon)}, reason: ${tick(R.motive)}), ${lies} for lies caught, ${bonus} for time left.</p><h3>What happened</h3><p><b>${esc(nm)} did it.</b> ${esc(sol.story)}</p></div><button class="go" id="sA" style="margin-top:12px">Play it again</button>`;}
   }
@@ -263,7 +263,7 @@ function soloRender(){
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{o.who=b.dataset.w||null;o.note='';soloRender();window.scrollTo(0,0);});
   const px=$('pX');if(px)px.onclick=()=>{o.pick=null;soloRender();};
 }
-async function soloStartFresh(){try{const c=await rpc('cc_solo',{p_case:'marina'});SOLO={c,round:1,asked:{},facts:{},cracked:{},quiet:{},found:{},met:{},seen:{},hours:HOURS,res:null,tab:'town',pick:null,note:''};soloRender();window.scrollTo(0,0);}catch(e){home(e.message);}}
+async function soloStartFresh(){try{const c=await rpc('cc_solo',{p_case:'marina'});SOLO={c,round:1,asked:{},facts:{},cracked:{},quiet:{},found:{},met:{},seen:{},h48:1,hours:HOURS,res:null,tab:'town',pick:null,note:''};soloRender();window.scrollTo(0,0);}catch(e){home(e.message);}}
 function talkView(){
   const o=SOLO,c=o.c,open=s=>(s.claims||[]).filter(k=>k.r<=o.round&&(!k.need||known(k.need)));
   if(!o.who)return`<p><small>Tap a face to talk to them. A red number means they have said something you can challenge. You meet people by walking up to them in town.</small></p><div class="grid">${c.suspects.map(s=>{if(!o.met[s.k])return'<button class="who" disabled style="opacity:.45"><span class="face">❔</span><b>Not met yet</b><small>Find them in town</small></button>';const left=open(s).filter(k=>!o.cracked[k.id]).length,done=open(s).length&&!left;return`<button class="who ${done?'ok':''}" data-w="${s.k}">${left?`<span class="n">${left}</span>`:''}<span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></button>`;}).join('')}</div>${o.round<c.rounds.length?'<p style="margin-top:10px"><small>New folders bring new questions.</small></p>':''}`;
@@ -278,7 +278,7 @@ function talkView(){
 function pickView(){
   const o=SOLO,c=o.c,s=c.suspects.find(x=>x.k===o.pick.sk),k=s.claims.find(x=>x.id===o.pick.id);
   const cards=[];c.rounds.forEach(r=>r.cards.forEach(x=>{if(o.found[x.id])cards.push(x);}));
-  return`<div class="bub"><div style="font-size:40px;line-height:1;float:left;margin-right:10px">${esc(s.e||'')}</div><p style="margin:0">"${esc(k.say)}"</p></div><p><b>Tap the one thing that proves it's a lie.</b> <small>Right: 1 hour. Wrong: 2 hours.</small></p>
+  return`<div class="bub"><div style="font-size:40px;line-height:1;float:left;margin-right:10px">${esc(s.e||'')}</div><p style="margin:0">"${esc(k.say)}"</p></div><p><b>Tap the one thing that proves it's a lie.</b> <small>Right: 4 hours. Wrong: 8 hours.</small></p>
   <div class="grid">${cards.map(x=>`<button class="ev" data-e="${esc(x.id)}"><span class="pic">${esc(x.e||'📄')}</span><small>${esc(x.s||x.t)}</small></button>`).join('')}${Object.keys(o.facts).map(id=>`<button class="ev" data-e="${esc(id)}"><span class="pic">📝</span><small>${esc(o.facts[id])}</small></button>`).join('')}</div>
   <button id="pX" style="margin-top:10px">Never mind</button>`;
 }
@@ -287,7 +287,7 @@ async function press(ev,btn){
   o.busy=1;btn.disabled=true;
   try{const r=await rpc('cc_solo_press',{p_case:'marina',p_char:pk.sk,p_claim:pk.id,p_ev:ev}),nm=o.c.suspects.find(x=>x.k===pk.sk).n;o.busy=0;
     if(r.ok){spend(COST.press);o.cracked[pk.id]=r.reply;if(r.fact)o.facts[r.fact.id]=r.fact.t;o.note=nm+' cracked. It is in your notebook.';beep(660,160);}
-    else{o.hours=Math.max(0,Math.round((o.hours-COST.press-COST.miss)*10)/10);o.note=nm+': "'+r.reply+'" That cost you two hours.';beep(180,220);}
+    else{o.hours=Math.max(0,Math.round((o.hours-COST.press-COST.miss)*10)/10);o.note=nm+': "'+r.reply+'" That cost you 8 hours.';beep(180,220);}
     o.pick=null;o.tab='talk';soloRender();
   }catch(e){o.busy=0;btn.disabled=false;const m=$('gm');if(m)m.textContent=e.message;}
 }
@@ -386,7 +386,7 @@ function wMap(){
   W.marks.forEach(m=>dot(m.x,m.z,m.kind==='p'?(o.met[m.k]?'#7fd08a':'#fff'):m.kind==='c'?'#e8b33a':(o.seen[m.r.id]?'#6a6080':'#b07cff'),m.kind==='p'?3.6:3));
   g.save();g.translate(X(W.x),Z(W.z));g.rotate(-W.yaw);g.fillStyle='#ff4a3d';g.beginPath();g.moveTo(0,-7);g.lineTo(5,6);g.lineTo(0,3);g.lineTo(-5,6);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke();g.restore();
 }
-function wHud(){const o=SOLO;if(!o)return;$('wClock').textContent='\u23f1 '+hrs(o.hours)+' left';$('wClock').className=o.hours<=2?'low':'';
+function wHud(){const o=SOLO;if(!o)return;$('wClock').textContent='\u23f1 '+hrs(o.hours)+' left';$('wClock').className=o.hours<=8?'low':'';
   const have=Object.keys(o.found).length;$('wLeft').textContent='\u2753 '+have+' of '+o.c.rounds.reduce((n,r)=>n+r.cards.length,0)+' clues';}
 function wFrame(now){
   if(!W.on)return;requestAnimationFrame(wFrame);const dt=Math.min(.05,(now-(W.t||now))/1000);W.t=now;
