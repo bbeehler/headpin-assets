@@ -55,12 +55,35 @@ button.ev{text-align:left;margin:0 0 8px;background:var(--paper);color:#2a221a;b
 button.ev{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;padding:10px 6px;margin:0;min-height:0}button.ev .pic{font-size:40px;line-height:1.1}button.ev small{font:700 12.5px/1.25 system-ui,sans-serif;color:#2a221a}
 .bar{display:flex;gap:3px;margin:6px 0 2px}.bar i{flex:1;height:10px;border-radius:3px;background:var(--gold)}.bar i.off{background:#3a312b}.clock.low .bar i{background:var(--red)}.clock.low .bar i.off{background:#3a312b}
 [hidden]{display:none!important}
+
+#world{position:fixed;left:0;right:0;top:0;bottom:60px;z-index:4;background:#8fb4d9;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#world[hidden]{display:none}
+#wGL{width:100%;height:100%;display:block}
+#wLoad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);font-weight:700;padding:20px;text-align:center}
+#wLoad[hidden],#wSay[hidden],#wCard[hidden],#wIntro[hidden],#wStick[hidden]{display:none}
+#wTop{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+#wTop span{background:#0f0d0bd9;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+#wTop span.low{background:var(--red);border-color:var(--red)}
+#wMap{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:150px;height:94px;border:2px solid #0f0d0b;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.5);pointer-events:none}
+#wStick{position:absolute;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);pointer-events:none}
+#wKnob{position:absolute;left:24px;top:24px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.8)}
+#wAct{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:auto;min-width:220px;max-width:88%;font-size:18px;min-height:58px;padding:10px 22px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+#wSay,#wCard,#wIntro{position:absolute;left:12px;right:12px;bottom:18px;background:#14110ff2;border:2px solid var(--gold);border-radius:16px;padding:14px;max-width:520px;margin:0 auto;max-height:78%;overflow:auto}
+#wSay p{font-size:19px;font-weight:700;margin:0 0 12px;min-height:48px}
+#wSay{border-color:#b07cff}
+#wIntro h2{margin:0 0 8px}#wIntro .facts div{font-size:17px}
 </style>
 </head>
 <body>
 <div id="flash"><div><b id="fT"></b><span id="fS"></span><ul id="fQ"></ul><button id="fX" class="go" style="margin-top:18px" hidden>OK</button></div></div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs" hidden></div>
+<div id="world" hidden><canvas id="wGL"></canvas><div id="wTop"><span id="wClock"></span><span id="wLeft"></span></div><canvas id="wMap" width="240" height="150"></canvas><div id="wStick" hidden><i id="wKnob"></i></div>
+<button id="wAct" class="go" type="button" hidden></button>
+<div id="wSay" hidden><p id="wSayT"></p><button id="wSayN" class="go" type="button">Next</button></div>
+<div id="wCard" hidden><div id="wCardIn"></div><button id="wCardX" class="go" type="button" style="margin-top:10px">Got it</button></div>
+<div id="wIntro" hidden><h2>You are the detective</h2><div class="facts"><div>🕹️ Left thumb: walk. Right thumb: look around.</div><div>❓ Gold signs are clues. Walk up and pick them up.</div><div>💬 Walk up to people to talk to them.</div><div>👻 Purple ghosts replay what someone says happened.</div><div>🗺️ The map shows where everything is.</div></div><button id="wIntroX" class="go" type="button" style="margin-top:12px">Start walking</button></div>
+<div id="wLoad" hidden>Opening the town...</div></div>
 <script>
 const SB={url:'https://qczccmwfmpcaupxgbees.supabase.co',key:'sb_publishable_fcm54zYEZ1BrYoBGfckHxQ_FnWInfTf'};
 const $=id=>document.getElementById(id),app=$('app');
@@ -76,7 +99,7 @@ document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext|
 
 // ---------- home ----------
 function home(msg){
-  stopPoll();S=null;SOLO=null;$('tabs').hidden=true;
+  stopPoll();S=null;try{wHide();}catch(e){}SOLO=null;$('tabs').hidden=true;
   app.innerHTML=`<div class="tag">COLD CASE</div><h1>Cold Case Night</h1><p style="margin-top:8px;color:var(--mute)">A murder file, reopened. Play it alone as the detective, or with friends on your phones, where one of you did it.</p>
   <div class="stack" style="margin-top:16px">
   <input id="nm" maxlength="20" placeholder="Your name" value="${esc(store.get('cc.name')||'')}">
@@ -203,8 +226,10 @@ const HOURS=10,COST={ask:0.5,folder:1,press:1,miss:1};
 async function soloStart(){
   $('hm').textContent='Opening the file...';
   try{const c=await rpc('cc_solo',{p_case:'marina'}),sv=store.get('cc.solo');
-    SOLO=Object.assign({round:1,asked:{},facts:{},cracked:{},quiet:{},hours:HOURS,res:null,tab:'file',pick:null,note:''},sv&&!sv.res?sv:{},{c,pick:null});soloRender();}catch(e){$('hm').textContent=e.message;}
+    SOLO=Object.assign({round:1,asked:{},facts:{},cracked:{},quiet:{},hours:HOURS,res:null,tab:'town',pick:null,note:''},sv&&!sv.res?sv:{},{c,pick:null});soloFix();soloRender();}catch(e){$('hm').textContent=e.message;}
 }
+/* a case saved before the town existed keeps what it had: its open folders count as found and everyone counts as met */
+function soloFix(){const o=SOLO;if(o.found&&o.met&&o.seen)return;const old=o.round>1||Object.keys(o.asked||{}).length>0;o.found={};o.met={};o.seen=o.seen||{};if(old){o.c.rounds.slice(0,o.round).forEach(r=>r.cards.forEach(k=>o.found[k.id]=1));o.c.suspects.forEach(s=>o.met[s.k]=1);}o.tab='town';}
 const soloSave=()=>{const o=Object.assign({},SOLO);delete o.c;store.set('cc.solo',o);};
 const hrs=h=>(h%1?h.toFixed(1):h)+(h===1?' hour':' hours');
 function spend(h){if(SOLO.hours<h){SOLO.note='You are out of time. Make your accusation.';SOLO.tab='end';soloRender();return false;}SOLO.hours=Math.round((SOLO.hours-h)*10)/10;return true;}
@@ -212,13 +237,13 @@ const known=id=>!!(SOLO.facts[id]||SOLO.cracked[id]);
 function soloRender(){
   const o=SOLO,c=o.c;$('tabs').hidden=false;soloSave();
   const nf=Object.keys(o.facts).length;
-  $('tabs').innerHTML=[['file','Case file'],['talk','Interviews'],['book','Notebook'+(nf?' ('+nf+')':'')],['end',o.res?'The truth':'Accuse']].map(t=>`<button data-t="${t[0]}" class="${o.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  $('tabs').innerHTML=[['town','🚶 Town'],['file','Clues'],['talk','People'],['book','Notes'+(nf?' ('+nf+')':'')],['end',o.res?'The truth':'Accuse']].map(t=>`<button data-t="${t[0]}" class="${o.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){o.tab=b.dataset.t;o.pick=null;o.note='';soloRender();window.scrollTo(0,0);}};
   let h=`<div class="tag">${esc(c.file)}</div><h1>${esc(c.title)}</h1><p><small>${esc(c.place)} · You are the detective</small></p>`;
   if(!o.res)h+=`<div class="clock ${o.hours<=2?'low':''}"><b>⏱ ${hrs(o.hours)} left</b><div class="bar">${Array.from({length:HOURS},(_,i)=>`<i class="${i<Math.ceil(o.hours)?'':'off'}"></i>`).join('')}</div></div>`;
   if(o.note)h+=`<p class="msg" style="margin:0 0 10px">${esc(o.note)}</p>`;
   if(o.pick)h+=pickView();
-  else if(o.tab==='file')h+=fileView(c,o.round)+(o.round<c.rounds.length?`<button class="go" id="sN">📁 Open folder ${o.round+1} · 1 hour</button>`:'<p><small>That is the whole file. The rest you have to get out of people.</small></p>');
+  else if(o.tab==='file'){const fc=[];c.rounds.forEach(r=>r.cards.forEach(x=>{if(o.found[x.id])fc.push(x);}));h+=`<div class="box"><div class="facts">${(c.short||[]).map(x=>`<div>${esc(x)}</div>`).join('')}</div></div><h3>Clues you have found: ${fc.length}</h3>`+(fc.length?fc.map(cardHTML).join(''):'<p><small>None yet. Walk around town and look for the gold ❓ signs.</small></p>');}
   else if(o.tab==='talk')h+=talkView();
   else if(o.tab==='book')h+=`<h3>What you have learned</h3>`+(nf?Object.values(o.facts).map(t=>`<div class="card"><div class="pic">📝</div><div class="tx"><p class="hl" style="margin-top:4px">${esc(t)}</p></div></div>`).join(''):'<p><small>Nothing yet. Ask questions and catch people lying. What you learn is kept here, and you can use it to challenge someone else.</small></p>')+`<h3>Lies caught: ${Object.keys(o.cracked).length}</h3>`;
   else if(o.tab==='end'){
@@ -229,6 +254,7 @@ function soloRender(){
   }
   h+=`<p class="msg" id="gm"></p><button id="sH" style="margin-top:20px">Back to the start</button>`;
   app.innerHTML=h;wire();
+  if(o.tab==='town'&&!o.pick)wShow();else wHide();
   const n=$('sN');if(n)n.onclick=()=>{if(spend(COST.folder)){o.round++;o.note='';soloRender();}};$('sH').onclick=()=>home();
   const ag=$('sA');if(ag)ag.onclick=()=>{store.set('cc.solo',null);SOLO=null;soloStartFresh();};
   app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q;if(o.asked[k])return;if(!spend(COST.ask))return;o.asked[k]=1;const [sk,i]=k.split('.'),q=c.suspects.find(s=>s.k===sk).qa[+i];if(q.fact){o.facts[q.fact.id]=q.fact.t;o.note='📝 Added to your notebook.';}else o.note='';soloRender();});
@@ -237,21 +263,21 @@ function soloRender(){
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{o.who=b.dataset.w||null;o.note='';soloRender();window.scrollTo(0,0);});
   const px=$('pX');if(px)px.onclick=()=>{o.pick=null;soloRender();};
 }
-async function soloStartFresh(){try{const c=await rpc('cc_solo',{p_case:'marina'});SOLO={c,round:1,asked:{},facts:{},cracked:{},quiet:{},hours:HOURS,res:null,tab:'file',pick:null,note:''};soloRender();window.scrollTo(0,0);}catch(e){home(e.message);}}
+async function soloStartFresh(){try{const c=await rpc('cc_solo',{p_case:'marina'});SOLO={c,round:1,asked:{},facts:{},cracked:{},quiet:{},found:{},met:{},seen:{},hours:HOURS,res:null,tab:'town',pick:null,note:''};soloRender();window.scrollTo(0,0);}catch(e){home(e.message);}}
 function talkView(){
   const o=SOLO,c=o.c,open=s=>(s.claims||[]).filter(k=>k.r<=o.round&&(!k.need||known(k.need)));
-  if(!o.who)return`<p><small>Tap a face to talk to them. A red number means they have said something you can challenge.</small></p><div class="grid">${c.suspects.map(s=>{const left=open(s).filter(k=>!o.cracked[k.id]).length,done=open(s).length&&!left;return`<button class="who ${done?'ok':''}" data-w="${s.k}">${left?`<span class="n">${left}</span>`:''}<span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></button>`;}).join('')}</div>${o.round<c.rounds.length?'<p style="margin-top:10px"><small>New folders bring new questions.</small></p>':''}`;
+  if(!o.who)return`<p><small>Tap a face to talk to them. A red number means they have said something you can challenge. You meet people by walking up to them in town.</small></p><div class="grid">${c.suspects.map(s=>{if(!o.met[s.k])return'<button class="who" disabled style="opacity:.45"><span class="face">❔</span><b>Not met yet</b><small>Find them in town</small></button>';const left=open(s).filter(k=>!o.cracked[k.id]).length,done=open(s).length&&!left;return`<button class="who ${done?'ok':''}" data-w="${s.k}">${left?`<span class="n">${left}</span>`:''}<span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></button>`;}).join('')}</div>${o.round<c.rounds.length?'<p style="margin-top:10px"><small>New folders bring new questions.</small></p>':''}`;
   const s=c.suspects.find(x=>x.k===o.who);
   const cl=open(s).map(k=>o.cracked[k.id]
     ?`<div class="bub done"><i>Cracked</i><s>"${esc(k.say)}"</s><p>"${esc(o.cracked[k.id])}"</p></div>`
     :`<div class="bub"><p>"${esc(k.say)}"</p><button data-c="${s.k}.${k.id}">🔍 Prove that's a lie</button></div>`).join('');
   const qs=s.qa.map((q,i)=>q.r>o.round?'':`<button class="ask" data-q="${s.k}.${i}">${o.asked[s.k+'.'+i]?'✓':'❓'} ${esc(q.q)}</button>${o.asked[s.k+'.'+i]?`<div class="ans">"${esc(q.a)}"</div>`:''}`).join('');
-  return`<button data-w="" style="width:auto;min-height:40px;margin-bottom:6px">‹ Everyone</button><div class="big"><span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></div>${cl?'<h3>What they say</h3>'+cl:''}${qs?'<h3>Ask</h3>'+qs:''}`;
+  return`<button data-w="" style="width:auto;min-height:40px;margin-bottom:6px">‹ Everyone</button><div class="big"><span class="face">${esc(s.e||'🙂')}</span><b>${esc(s.n)}</b><small>${esc(s.role)}</small></div>${cl?'<h3>What they say</h3>'+cl:''}${qs?'<h3>Ask</h3>'+qs:''}${!cl&&!qs?'<p><small>Nothing to ask yet. Find more clues and come back.</small></p>':''}`;
 }
 // choosing the evidence to put in front of someone
 function pickView(){
   const o=SOLO,c=o.c,s=c.suspects.find(x=>x.k===o.pick.sk),k=s.claims.find(x=>x.id===o.pick.id);
-  const cards=[];c.rounds.slice(0,o.round).forEach(r=>r.cards.forEach(x=>cards.push(x)));
+  const cards=[];c.rounds.forEach(r=>r.cards.forEach(x=>{if(o.found[x.id])cards.push(x);}));
   return`<div class="bub"><div style="font-size:40px;line-height:1;float:left;margin-right:10px">${esc(s.e||'')}</div><p style="margin:0">"${esc(k.say)}"</p></div><p><b>Tap the one thing that proves it's a lie.</b> <small>Right: 1 hour. Wrong: 2 hours.</small></p>
   <div class="grid">${cards.map(x=>`<button class="ev" data-e="${esc(x.id)}"><span class="pic">${esc(x.e||'📄')}</span><small>${esc(x.s||x.t)}</small></button>`).join('')}${Object.keys(o.facts).map(id=>`<button class="ev" data-e="${esc(id)}"><span class="pic">📝</span><small>${esc(o.facts[id])}</small></button>`).join('')}</div>
   <button id="pX" style="margin-top:10px">Never mind</button>`;
@@ -269,6 +295,147 @@ async function soloCheck(){
   const w=$('aw').value,x=$('ax').value,m=$('am').value;if(!w||!x||!m){$('gm').textContent='Pick all three first.';return;}
   try{SOLO.res=await rpc('cc_solo_check',{p_case:'marina',p_who:w,p_weapon:x,p_motive:m});SOLO.note='';soloRender();window.scrollTo(0,0);}catch(e){$('gm').textContent=e.message;}
 }
+// ---------- the town: the detective walks Harlow Bay, finds the clues and meets the people ----------
+// Everything here is a picture of what the case file already holds. The town itself knows nothing secret: who did it is only ever checked on the server.
+const TOWN={
+  start:[0,-1,Math.PI],
+  roads:[[-118,-4,236,8],[-4,4,8,56],[-84,4,7,48],[87,4,7,50]],
+  docks:[[-2,60,4,42],[0,82,13,3],[-13,94,13,3],[0,64,17,4],[78,60,4,26]],
+  b:[{n:'POLICE',x:-70,z:-21,w:24,d:12,h:6,c:0x5d6f86},{n:'LEGION HALL',x:-32,z:-22,w:24,d:13,h:6,c:0x7a4b3a},{n:'NOVAK BOOKKEEPING',x:16,z:-20,w:18,d:11,h:7,c:0x8a7d5a},{n:'HARLOW AUTO',x:54,z:-22,w:26,d:13,h:6,c:0x4f6b5c},
+     {n:'ROURKE',x:-74,z:23,w:13,d:11,h:5,c:0xb9a37e,house:1},{n:"DUFRESNE'S MARINA",x:66,z:39,w:20,d:10,h:5,c:0x3f6f8f},
+     {n:'',x:-74,z:8,w:12,d:10,h:5,c:0x9c8f86,house:1},{n:'',x:-74,z:38,w:12,d:10,h:5,c:0x86949c,house:1},{n:'',x:-104,z:10,w:12,d:10,h:5,c:0xa08a7a,house:1},{n:'',x:-104,z:28,w:12,d:10,h:5,c:0x8f9c86,house:1},
+     {n:'GENERAL STORE',x:-8,z:-20,w:16,d:11,h:6,c:0x8f6a4a},{n:'DINER',x:88,z:-20,w:16,d:11,h:5,c:0x9c5a5a},{n:'',x:20,z:12,w:12,d:10,h:5,c:0x9a9078,house:1},{n:'',x:40,z:12,w:12,d:10,h:5,c:0x7f8c9a,house:1},{n:'',x:100,z:14,w:12,d:10,h:5,c:0xa39a86,house:1}],
+  ruin:[-20,46,14,9],
+  people:{gord:[5,57],donna:[-22,-7.5],marlene:[-77,28],ty:[67,-7.5],sheila:[25,-7.5],ray:[76,52],pat:[-58,-7.5],wes:[0,79]},
+  clues:{'1.1':[-13,57],'1.2':[-66,-7],'1.3':[-51,-7],'1.4':[-77,32],'1.5':[9,83.5],'2.1':[-62,-6.5],'2.2':[-16,-7],'2.3':[30,-7],'2.4':[-18,57],'2.5':[-29,-7],'3.1':[12,86.5],'3.2':[-70,-7],'3.3':[60,-7],'3.4':[13,66],'3.5':[70,52]},
+  replays:[{id:'office',x:-9,z:53,who:'pat',claim:'p1',t:'The police story, 1989'},{id:'legion',x:-10,z:-6.5,who:'gord',claim:'g1',t:"Gord's story"},{id:'home',x:-77,z:24,who:'marlene',claim:'m1',t:"Marlene's story"},{id:'road',x:110,z:-7,who:'ty',claim:'t1',t:"Ty's story"}]
+};
+const W={on:false,ready:false,loading:false,yaw:Math.PI,pitch:0,x:0,z:-1,mv:[0,0],keys:{},near:null,marks:[],t:0,say:null};
+function need3(){return window.THREE?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('The town could not load. Check your connection and try again.'));document.head.appendChild(s);});}
+const inR=(x,z,r,p)=>x>r[0]-p&&x<r[0]+r[2]+p&&z>r[1]-p&&z<r[1]+r[3]+p;
+function wFree(x,z){
+  if(x<-116||x>116||z<-40)return false;
+  for(const b of TOWN.b)if(inR(x,z,[b.x,b.z,b.w,b.d],.7))return false;
+  if(inR(x,z,TOWN.ruin,.4))return false;
+  if(z>60)return TOWN.docks.some(d=>inR(x,z,d,-.25));
+  return true;
+}
+function wLabel(lines,o){o=o||{};const c=document.createElement('canvas');c.width=256;c.height=o.h||160;const g=c.getContext('2d');
+  if(o.bg){g.fillStyle=o.bg;const r=26;g.beginPath();g.moveTo(r,4);g.arcTo(252,4,252,c.height-4,r);g.arcTo(252,c.height-4,4,c.height-4,r);g.arcTo(4,c.height-4,4,4,r);g.arcTo(4,4,252,4,r);g.fill();}
+  g.textAlign='center';g.textBaseline='middle';let y=o.y0||52;
+  lines.forEach((t,i)=>{g.font=(i?'700 30px':'84px')+' system-ui,-apple-system,"Segoe UI Emoji","Apple Color Emoji",sans-serif';if(o.small)g.font='800 34px system-ui,sans-serif';g.fillStyle=o.ink||'#fff';if(i||o.small){g.lineWidth=7;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(t,128,y);}g.fillText(t,128,y);y+=i?36:62;});
+  const tx=new THREE.CanvasTexture(c),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));sp.scale.set(o.s||2.6,(o.s||2.6)*c.height/256,1);return sp;}
+function wPerson(col,ghost){const G=new THREE.Group(),m=c=>new THREE.MeshLambertMaterial({color:c,transparent:!!ghost,opacity:ghost?.45:1});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,1.15,10),m(col));body.position.y=.95;G.add(body);
+  const legs=new THREE.Mesh(new THREE.CylinderGeometry(.3,.26,.5,8),m(ghost?col:0x2b2f3a));legs.position.y=.25;G.add(legs);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),m(ghost?col:0xe6b98f));head.position.y=1.78;G.add(head);return G;}
+function wBuild(){
+  const T=THREE,sc=W.scene=new T.Scene();sc.background=new T.Color(0x8fb4d9);sc.fog=new T.Fog(0xa9c3dc,60,230);
+  sc.add(new T.HemisphereLight(0xdfeaff,0x5a5040,.95));const sun=new T.DirectionalLight(0xfff2d6,.75);sun.position.set(-40,80,-30);sc.add(sun);
+  const flat=(x,z,w,d,c,y)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(x+w/2,y,z+d/2);sc.add(m);return m;};
+  const box=(x,z,w,d,h,c,y)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));m.position.set(x+w/2,(y||0)+h/2,z+d/2);sc.add(m);return m;};
+  flat(-260,-200,520,260,0x5f8f55,0);flat(-260,60,520,300,0x2f6f9f,.02);flat(-260,56,520,4,0xcdbf95,.015);
+  TOWN.roads.forEach(r=>flat(r[0],r[1],r[2],r[3],0x4a4d52,.04));
+  for(let x=-112;x<114;x+=10)flat(x,-.15,4,.3,0xe8d98a,.05);
+  TOWN.docks.forEach(d=>{box(d[0],d[1],d[2],d[3],.35,0x8a6a45,.1);for(let i=0;i<d[3];i+=6){box(d[0]-.2,d[1]+i,.3,.3,1.6,0x5a4630,-.8);box(d[0]+d[2]-.1,d[1]+i,.3,.3,1.6,0x5a4630,-.8);}});
+  TOWN.b.forEach(b=>{box(b.x,b.z,b.w,b.d,b.h,b.c);
+    if(b.house){const rf=new T.Mesh(new T.ConeGeometry(Math.max(b.w,b.d)*.78,3,4),new T.MeshLambertMaterial({color:0x5a3b32}));rf.rotation.y=Math.PI/4;rf.position.set(b.x+b.w/2,b.h+1.5,b.z+b.d/2);sc.add(rf);}
+    else box(b.x-.4,b.z-.4,b.w+.8,b.d+.8,.5,0x3a3f47,b.h);
+    const south=b.z<0,west=b.house&&b.x<-60;/* the door side faces the nearest road */
+    if(west)box(b.x-.08,b.z+b.d/2-.7,.1,1.4,2.3,0x3b2a20);else box(b.x+b.w/2-.7,(south||b.z>30)?b.z+b.d-.02:b.z-.08,1.4,.1,2.3,0x3b2a20);
+    if(b.n){const s=wLabel([b.n],{small:1,h:64,y0:34,s:Math.min(b.w*.8,11)});if(west)s.position.set(b.x-1.2,b.h+1.1,b.z+b.d/2);else s.position.set(b.x+b.w/2,b.h+1.3,(b.z<0||b.z>30)?b.z+b.d+.6:b.z-.6);sc.add(s);}});
+  /* what is left of the marina office */
+  const R=TOWN.ruin;box(R[0],R[1],R[2],R[3],.25,0x1b1715);[[0,0],[R[2]-.4,0],[0,R[3]-.4],[R[2]-.4,R[3]-.4],[R[2]/2,0]].forEach((p,i)=>box(R[0]+p[0],R[1]+p[1],.4,.4,1.2+i*.45,0x14100e));box(R[0],R[1],R[2],.3,.9,0x221b18);box(R[0],R[1],.3,R[3],1.3,0x221b18);
+  { const s=wLabel(["ROURKE'S MARINA"],{small:1,h:64,y0:34,s:9});s.position.set(-13,4.2,R[1]+R[3]+.5);sc.add(s);box(-13.1,R[1]+R[3]+.4,.2,.2,3.6,0x5a4630); }
+  /* boats, gas pumps, the winch post at Slip 9 */
+  const boat=(x,z,c)=>{box(x,z,2.6,6,.9,c,-.1);box(x+.5,z+1.4,1.6,2.4,1,0xf1ede2,.8);};boat(3.5,86,0xc9d3da);boat(-11,97.5,0xe7dcc2);boat(-6,70,0x9fb6c6);boat(83,66,0xd8c9b0);boat(74.6,74,0xb7c4cc);
+  box(15.2,64.8,.7,.7,1.5,0xc8372d,.45);box(15.2,66.4,.7,.7,1.5,0xc8372d,.45);box(11.5,82.6,.35,.35,1.3,0x707780,.45);
+  { const a=wLabel(['SLIP 9'],{small:1,h:64,y0:34,s:2.6});a.position.set(8,2.4,83.5);sc.add(a);const b2=wLabel(['SLIP 14'],{small:1,h:64,y0:34,s:2.6});b2.position.set(-8,2.4,95.5);sc.add(b2);const g2=wLabel(['GAS DOCK'],{small:1,h:64,y0:34,s:3});g2.position.set(12,2.9,66);sc.add(g2);const h=wLabel(['HIGHWAY 9 \u2192'],{small:1,h:64,y0:34,s:5});h.position.set(112,3,-6);sc.add(h);box(111.9,-6.1,.2,.2,2.6,0x5a4630); }
+  /* trees and lamp posts */
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<150;i++){const x=-125+rnd()*250,z=-70+rnd()*124;if(!wFree(x,z)||TOWN.roads.some(r=>inR(x,z,r,2.5))||Object.values(TOWN.people).concat(Object.values(TOWN.clues)).some(p=>Math.hypot(p[0]-x,p[1]-z)<4)||z>53)continue;
+    const h=3+rnd()*3,tr=new T.Mesh(new T.CylinderGeometry(.2,.28,1.6,6),new T.MeshLambertMaterial({color:0x5a4630}));tr.position.set(x,.8,z);sc.add(tr);
+    const cn=new T.Mesh(new T.ConeGeometry(1.5+rnd(),h,7),new T.MeshLambertMaterial({color:rnd()>.5?0x2f6b3a:0x3f7d45}));cn.position.set(x,1.6+h/2,z);sc.add(cn);}
+  for(let x=-112.5;x<=113;x+=25){box(x,4.6,.16,.16,4,0x2b2f3a);box(x-.3,4.4,.8,.5,.2,0xffe9a8,4);}
+  W.cam=new T.PerspectiveCamera(70,1,.1,400);
+  W.gl=new T.WebGLRenderer({canvas:$('wGL'),antialias:true});W.gl.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  W.dyn=new T.Group();sc.add(W.dyn);W.ready=true;
+}
+const SHIRT={gord:0x3a5f8a,marlene:0x8a3a5f,ty:0x3a8a5f,sheila:0x7a5fa8,donna:0xa8683a,ray:0x555b66,pat:0x1f2f55,wes:0x6a7a3a};
+/* the people, the clues still lying around, and the spots where the night can be replayed */
+function wMarks(){
+  if(!W.ready||!SOLO)return;const o=SOLO,c=o.c;while(W.dyn.children.length)W.dyn.remove(W.dyn.children[0]);W.marks=[];
+  c.suspects.forEach(s=>{const p=TOWN.people[s.k];if(!p)return;const g=wPerson(SHIRT[s.k]||0x777777);g.position.set(p[0],p[1]>60?.45:0,p[1]);W.dyn.add(g);
+    const l=wLabel([s.e||'\ud83d\ude42',s.n.split(' ')[0]==='Constable'?'Const. '+s.n.split(' ')[1]:s.n.split(' ')[0]],{});l.position.set(p[0],(p[1]>60?.45:0)+2.95,p[1]);W.dyn.add(l);
+    W.marks.push({kind:'p',k:s.k,x:p[0],z:p[1],g,label:'\ud83d\udcac Talk to '+s.n.split(' ').slice(0,s.n.startsWith('Constable')?2:1).join(' ')});});
+  c.rounds.forEach((rd,i)=>rd.cards.forEach(k=>{const p=TOWN.clues[k.id];if(!p||o.found[k.id]||i+1>o.round)return;const y=p[1]>60?.45:0;
+    const l=wLabel(['\u2753'],{bg:'rgba(232,179,58,.95)',h:150,y0:78,s:1.25});l.position.set(p[0],y+1.5,p[1]);W.dyn.add(l);
+    const gl=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.06,16),new THREE.MeshBasicMaterial({color:0xe8b33a}));gl.position.set(p[0],y+.06,p[1]);W.dyn.add(gl);
+    W.marks.push({kind:'c',id:k.id,card:k,x:p[0],z:p[1],bob:l,y0:y+1.5,label:'\ud83d\udd0e Pick up the clue'});}));
+  TOWN.replays.forEach(r=>{const l=wLabel(['\ud83d\udc7b'],{bg:o.seen[r.id]?'rgba(90,80,110,.8)':'rgba(140,90,220,.95)',h:150,y0:78,s:1.25});l.position.set(r.x,1.6,r.z);W.dyn.add(l);
+    W.marks.push({kind:'r',r,x:r.x,z:r.z,bob:l,y0:1.6,label:'\ud83d\udc7b Replay the night'});});
+}
+function wSize(){if(!W.ready)return;const el=$('world'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;W.gl.setSize(w,h,false);W.cam.aspect=w/h;W.cam.updateProjectionMatrix();}
+function wMap(){
+  const cv=$('wMap'),g=cv.getContext('2d'),w=cv.width,h=cv.height,X=x=>(x+120)/240*w,Z=z=>(z+42)/150*h,o=SOLO;
+  g.fillStyle='#4d7a46';g.fillRect(0,0,w,h);g.fillStyle='#2f6f9f';g.fillRect(0,Z(60),w,h);
+  g.fillStyle='#55585e';TOWN.roads.forEach(r=>g.fillRect(X(r[0]),Z(r[1]),r[2]/240*w,r[3]/150*h));
+  g.fillStyle='#8a6a45';TOWN.docks.forEach(r=>g.fillRect(X(r[0]),Z(r[1]),Math.max(2,r[2]/240*w),r[3]/150*h));
+  g.fillStyle='#d9cfbd';TOWN.b.forEach(b=>g.fillRect(X(b.x),Z(b.z),b.w/240*w,b.d/150*h));g.fillStyle='#1b1715';g.fillRect(X(TOWN.ruin[0]),Z(TOWN.ruin[1]),TOWN.ruin[2]/240*w,TOWN.ruin[3]/150*h);
+  const dot=(x,z,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Z(z),r,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=1;g.stroke();};
+  W.marks.forEach(m=>dot(m.x,m.z,m.kind==='p'?(o.met[m.k]?'#7fd08a':'#fff'):m.kind==='c'?'#e8b33a':(o.seen[m.r.id]?'#6a6080':'#b07cff'),m.kind==='p'?3.6:3));
+  g.save();g.translate(X(W.x),Z(W.z));g.rotate(-W.yaw);g.fillStyle='#ff4a3d';g.beginPath();g.moveTo(0,-7);g.lineTo(5,6);g.lineTo(0,3);g.lineTo(-5,6);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke();g.restore();
+}
+function wHud(){const o=SOLO;if(!o)return;$('wClock').textContent='\u23f1 '+hrs(o.hours)+' left';$('wClock').className=o.hours<=2?'low':'';
+  const have=Object.keys(o.found).length;$('wLeft').textContent='\u2753 '+have+' of '+o.c.rounds.reduce((n,r)=>n+r.cards.length,0)+' clues';}
+function wFrame(now){
+  if(!W.on)return;requestAnimationFrame(wFrame);const dt=Math.min(.05,(now-(W.t||now))/1000);W.t=now;
+  if(!W.say&&!W.card){
+    let f=-W.mv[1],s=W.mv[0];const K=W.keys;if(K.w||K.arrowup)f=1;if(K.s||K.arrowdown)f=-1;if(K.a)s=-1;if(K.d)s=1;if(K.arrowleft)W.yaw+=1.8*dt;if(K.arrowright)W.yaw-=1.8*dt;
+    const sp=7.5*dt,fx=-Math.sin(W.yaw),fz=-Math.cos(W.yaw),nx=W.x+(fx*f-fz*s)*sp,nz=W.z+(fz*f+fx*s)*sp;
+    if(wFree(nx,W.z))W.x=nx;if(wFree(W.x,nz))W.z=nz;
+  }
+  const onDock=W.z>60;W.cam.position.set(W.x,(onDock?.45:0)+1.65,W.z);W.cam.rotation.order='YXZ';W.cam.rotation.set(W.pitch,W.yaw,0);
+  let best=null,bd=4.6;W.marks.forEach(m=>{if(m.bob){m.bob.position.y=m.y0+Math.sin(now/420+m.x)*.14;}if(m.g)m.g.rotation.y=Math.atan2(W.x-m.x,W.z-m.z);const d=Math.hypot(m.x-W.x,m.z-W.z);if(d<bd){bd=d;best=m;}});
+  if(best!==W.near){W.near=best;const a=$('wAct');a.hidden=!best||!!W.say||!!W.card;if(best)a.textContent=best.label;}
+  if(W.ghost)W.ghost.children.forEach(ch=>{if(ch.material)ch.material.opacity=.3+.2*Math.sin(now/300);});
+  W.gl.render(W.scene,W.cam);if(!(W.n=(W.n||0)+1&3))wMap();
+}
+function wAct(){const m=W.near,o=SOLO;if(!m||!o||W.say||W.card)return;
+  if(m.kind==='p'){o.met[m.k]=1;o.who=m.k;o.tab='talk';o.note='';beep(520,70);soloRender();window.scrollTo(0,0);}
+  else if(m.kind==='c'){o.found[m.id]=1;beep(740,120);const up=roundUp();W.card=1;$('wAct').hidden=true;$('wCardIn').innerHTML=cardHTML(m.card)+(up?'<p class="msg" style="color:var(--gold)">\ud83d\udcc1 New leads. More clues have turned up around town, and people have more to say.</p>':'');$('wCard').hidden=false;soloSave();wMarks();wHud();}
+  else if(m.kind==='r'){const r=m.r,s=o.c.suspects.find(x=>x.k===r.who),k=s&&(s.claims||[]).find(x=>x.id===r.claim);
+    W.say={r,i:0,lines:[r.t,k?'"'+k.say+'"':'','Does that fit what you have found?'].filter(Boolean),face:s?s.e:''};
+    W.ghost=wPerson(0x9fc4ff,true);W.ghost.position.set(r.x+(r.id==='road'?1.5:0),0,r.z+(r.id==='road'?0:-1.6));W.scene.add(W.ghost);$('wAct').hidden=true;wSay();}
+}
+function wSay(){const q=W.say;if(!q)return;$('wSayT').innerHTML=(q.i===1?'<span style="font-size:34px;float:left;margin-right:8px;line-height:1">'+esc(q.face||'')+'</span>':'')+esc(q.lines[q.i]);$('wSayN').textContent=q.i<q.lines.length-1?'Next':'OK';$('wSay').hidden=false;}
+function wSayNext(){const q=W.say;if(!q)return;if(++q.i<q.lines.length){wSay();return;}SOLO.seen[q.r.id]=1;W.say=null;$('wSay').hidden=true;if(W.ghost){W.scene.remove(W.ghost);W.ghost=null;}W.near=null;soloSave();wMarks();}
+/* finding nearly everything in the open folders opens the next one */
+function roundUp(){const o=SOLO,c=o.c;let up=false;while(o.round<c.rounds.length){const ids=[];c.rounds.slice(0,o.round).forEach(r=>r.cards.forEach(k=>ids.push(k.id)));if(ids.filter(i=>o.found[i]).length>=ids.length-1){o.round++;up=true;}else break;}return up;}
+async function wShow(){
+  const el=$('world');el.style.bottom=($('tabs').offsetHeight||60)+'px';el.hidden=false;
+  if(!W.ready){if(W.loading)return;W.loading=true;$('wLoad').hidden=false;try{await need3();wBuild();}catch(e){W.loading=false;$('wLoad').textContent=e.message;return;}W.loading=false;$('wLoad').hidden=true;}
+  if(!SOLO||SOLO.tab!=='town')return;const o=SOLO;if(o.pos){W.x=o.pos[0];W.z=o.pos[1];W.yaw=o.pos[2];}else{W.x=TOWN.start[0];W.z=TOWN.start[1];W.yaw=TOWN.start[2];}W.pitch=0;W.near=null;W.card=0;$('wCard').hidden=true;$('wAct').hidden=true;
+  wSize();wMarks();wHud();$('wIntro').hidden=!!o.intro;if(!W.on){W.on=true;W.t=0;requestAnimationFrame(wFrame);}
+}
+function wHide(){if(W.on&&SOLO)SOLO.pos=[Math.round(W.x*10)/10,Math.round(W.z*10)/10,Math.round(W.yaw*100)/100];W.on=false;W.mv=[0,0];$('world').hidden=true;if(SOLO)soloSave();}
+(function(){
+  const el=$('world');let mvId=null,lkId=null,m0=null,l0=null;
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('button,#wCard,#wSay,#wIntro'))return;const r=el.getBoundingClientRect();
+    if(e.clientX-r.left<r.width*.45&&mvId===null){mvId=e.pointerId;m0=[e.clientX,e.clientY];const s=$('wStick');s.style.left=(e.clientX-r.left-46)+'px';s.style.top=(e.clientY-r.top-46)+'px';s.hidden=false;}
+    else if(lkId===null){lkId=e.pointerId;l0=[e.clientX,e.clientY];}
+    try{el.setPointerCapture(e.pointerId);}catch(x){}});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===mvId){let dx=(e.clientX-m0[0])/46,dy=(e.clientY-m0[1])/46;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}W.mv=[dx,dy];$('wKnob').style.transform='translate('+dx*30+'px,'+dy*30+'px)';}
+    else if(e.pointerId===lkId){W.yaw-=(e.clientX-l0[0])*.006;W.pitch=Math.max(-.6,Math.min(.6,W.pitch-(e.clientY-l0[1])*.004));l0=[e.clientX,e.clientY];}});
+  const up=e=>{if(e.pointerId===mvId){mvId=null;W.mv=[0,0];$('wStick').hidden=true;$('wKnob').style.transform='';}if(e.pointerId===lkId)lkId=null;};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  window.addEventListener('keydown',e=>{if(W.on)W.keys[e.key.toLowerCase()]=1;});window.addEventListener('keyup',e=>{W.keys[e.key.toLowerCase()]=0;});
+  window.addEventListener('resize',wSize);window.addEventListener('pagehide',()=>{if(W.on&&SOLO){SOLO.pos=[Math.round(W.x*10)/10,Math.round(W.z*10)/10,Math.round(W.yaw*100)/100];soloSave();}});
+  $('wAct').onclick=wAct;$('wSayN').onclick=wSayNext;
+  $('wCardX').onclick=()=>{W.card=0;$('wCard').hidden=true;W.near=null;};
+  $('wIntroX').onclick=()=>{if(SOLO){SOLO.intro=1;soloSave();}$('wIntro').hidden=true;};
+})();
+
 // ---------- always the newest version ----------
 // The page asks which build is live when it opens, every minute, and whenever you come back to the tab. If a newer one is out it reloads itself.
 // Nothing is lost: a mystery night is kept on the server and a solo case is saved on the phone.
@@ -276,7 +443,7 @@ let BUILD=null;
 async function verCheck(){try{const r=await fetch('/version',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(!d||!d.build)return;if(BUILD&&d.build!==BUILD){location.reload();return;}BUILD=d.build;const v=$('ver');if(v)v.textContent='Version '+BUILD.slice(0,7);}catch(e){}}
 setInterval(verCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck();});window.addEventListener('pageshow',e=>{if(e.persisted)verCheck();});
 if(ROOM&&ROOM.code&&ROOM.token)enter();else home();verCheck();
-window.__cc={get S(){return S},flashRun,render,set S(v){S=v}};
+window.__cc={get SOLO(){return SOLO},W,TOWN,wAct,wFree,get S(){return S},flashRun,render,set S(v){S=v}};
 </script>
 </body>
 </html>
